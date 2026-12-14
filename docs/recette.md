@@ -1,4 +1,4 @@
-﻿# Recette BankGuard AI du 14 décembre 2026
+# Recette BankGuard AI du 14 décembre 2026
 
 [Extraits des journaux et des requêtes SQL](recette-preuves.txt) · [Exigences EMSI](conformite.md) · [Audit de départ](audit.md)
 
@@ -29,7 +29,19 @@ Paliers de 60 s, puis 180 s après redémarrage du moteur. L’émetteur relit l
 
 Lag calculé par le collecteur sur l’unique partition toutes les 15 s. Le champ backlog_peak des journaux estime séparément le retard source avant chaque validation. Docker stats somme huit services BankGuard, 100 % pour un cœur. Le producteur a tourné dans le conteneur de collecte aux premiers paliers et dans un job distinct exclu du cumul au dernier palier. L’échauffement, les filtres et d’autres contrôles simultanés limitent la comparabilité.
 
-Sur 27 600 événements de charge, aucune différence entre les UUID des insertions et ceux de Kafka, aucune erreur de traitement enregistrée et aucun fait dupliqué. Le test vérifie les offsets, la qualité cumulée et les faits. Il ne garantit pas un message de score distinct par occurrence de rejeu. La plus forte consigne éprouvée est 100/s. Le retard s’est résorbé après la fin des envois. La cadence maximale soutenable sans accumulation et celle d’un flux de clés inédites restent indéterminées. La progression des débits ne constitue pas une courbe de saturation.
+Sur 135 600 événements de charge, aucune différence entre les UUID des insertions et ceux de Kafka, aucune erreur de traitement enregistrée et aucun fait dupliqué. Le test vérifie les offsets, la qualité cumulée et les faits. Il ne garantit pas un message de score distinct par occurrence de rejeu. La plus forte consigne éprouvée est 500/s. Le retard s’est résorbé après la fin des envois. La cadence maximale soutenable sans accumulation et celle d’un flux de clés inédites restent indéterminées. La progression des débits ne constitue pas une courbe de saturation.
+
+### Recherche de la limite
+
+Trois paliers supplémentaires sur les clés existantes, pendant deux minutes chacun. Le débit en cours d’émission est la variation des offsets divisée par l’intervalle entre la première et la dernière fin de lot dans la fenêtre de 30 à 120 s. La mesure peut dépasser la consigne lors d’un rattrapage. Les ressources additionnent les mêmes huit services, hors conteneur producteur.
+
+| Consigne / s | N | Débit en cours / s | Avec rattrapage / s | P50 / P95 / P99 en s | Lag max observé | CPU max % | RAM max Mio |
+|---|---:|---:|---:|---|---:|---:|---:|
+| 150 | 18 000 | 157,8 | 138,72 | 15,40 / 34,53 / 39,33 | 5 100 | 378,1 | 3 460 |
+| 250 | 30 000 | 261,0 | 219,71 | 13,83 / 20,39 / 21,99 | 4 075 | 340,0 | 3 681 |
+| 500 | 60 000 | 384,8 | 352,99 | 16,29 / 49,11 / 56,92 | 16 300 | 808,4 | 3 800 |
+
+250/s est le dernier palier ayant suivi la consigne dans cette fenêtre. À 500/s, les 50 paquets de 1 200 ont nécessité 126,48 s d’émission cumulée, soit environ 474/s hors intervalles entre paquets. Les validations ont atteint 384,8/s pendant la fenêtre et le retard a augmenté. L’ensemble a pris 169,98 s. Ces tests courts mesurent des rejeux, avec un historique croissant et un poste partagé. Ils ne constituent pas un engagement de capacité. Le relevé final donne le checkpoint 74, l’offset 136 003 et un retard nul.
 
 ## Reprise et sécurité
 
@@ -64,4 +76,4 @@ Ouvrir [Superset](http://127.0.0.1:18088/superset/dashboard/bankguard-1/), [Graf
 
 Sur une installation vierge uniquement, scripts/demo.ps1 entraîne et promeut un modèle. Après initialisation des tables, scripts/secure.ps1 crée les rôles, sépare les secrets et actualise les services. Ne pas relancer la démonstration avec promotion pour une simple inspection du poste existant.
 
-[Actions de démonstration](https://github.com/mohamedabouhanifa29-sketch/BankGuard_AI/actions/runs/49314055881) sur 7a72626, durée 9 min 08 s, sept tests rapides et deux tests intégrés réussis. Les modifications de sécurité et les essais de charge ultérieurs ont été exécutés localement. Le workflow déclenché par push vérifie les contrats. Le scénario d’intégration est déclenché manuellement.
+[Actions de démonstration](https://github.com/mohamedabouhanifa29-sketch/BankGuard_AI/actions/runs/49314055881) sur 7a72626, durée 9 min 08 s, sept tests rapides et deux tests intégrés réussis. La [seconde intégration sur 7b1fa92](https://github.com/mohamedabouhanifa29-sketch/BankGuard_AI/actions/runs/49318458789) a également réussi. Les essais de charge et les tests des rôles restreints ont été exécutés localement. Les actions checkout et setup-python signalent un avertissement de migration Node.js sans échec du workflow. Le workflow déclenché par push vérifie les contrats. Le scénario d’intégration est déclenché manuellement.

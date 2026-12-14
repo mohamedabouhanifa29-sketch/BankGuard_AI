@@ -4,7 +4,7 @@ Référence [cahier des charges Processus décisionnel BigData](https://docs.goo
 
 | Exigence | État et preuve | Réserve |
 |---|---|---|
-| §1 Ingestion en flux | Observé sur la chaîne existante, connecteur actif et 100 scores reliés aux clés CDC puis à SQL | Les paliers à 10, 50 et 100/s partent de PostgreSQL |
+| §1 Ingestion en flux | Observé sur la chaîne existante, connecteur actif et 100 scores reliés aux clés CDC puis à SQL | Paliers de 10 à 500/s depuis PostgreSQL, saturation observée à la consigne de 500/s |
 | Delta et Great Expectations | Observé sur le flux, 383 messages, 2 rejets, 100 clés valides et 281 répétitions | GX valide les motifs agrégés après les contrôles Spark, pas chaque champ indépendamment |
 | Analytics Spark SQL | Observé, cube et rollup recalculés sur test, agrégats PaySim vérifiés par test_archive | Totaux généraux et dimensions, pas toutes les cellules |
 | MLlib et variables | Observé sur trois pipelines MLflow, six entrées autorisées et matrices vérifiées | Entraînement distant sur test, contrôle des artefacts PaySim existants |

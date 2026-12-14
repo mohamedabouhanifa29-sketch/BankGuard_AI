@@ -210,3 +210,146 @@ integration	Run ./scripts/demo.ps1	2026-12-14T15:00:10.0452151Z processed 1 36.3
 integration	Run ./scripts/demo.ps1	2026-12-14T15:00:19.3702055Z 7 passed in 0.08s
 integration	Run ./scripts/demo.ps1	2026-12-14T15:00:21.4264260Z 2 passed in 0.81s
 ct	Run python -m pytest tests/test_contract.py -q	2026-12-14T14:51:29.6812240Z 7 passed in 0.07s
+
+[capacity]
+events 1200 elapsed 8.002899180999975
+events 1200 elapsed 8.000200590999611
+events 1200 elapsed 8.00025010399986
+events 1200 elapsed 8.00017212900002
+events 1200 elapsed 8.000223083000037
+events 1200 elapsed 8.001190073000089
+events 1200 elapsed 8.00021621399992
+events 1200 elapsed 8.000143166999806
+events 1200 elapsed 8.001148601000295
+events 1200 elapsed 8.000205474000268
+events 1200 elapsed 8.000562733000152
+events 1200 elapsed 8.000145483000324
+events 1200 elapsed 8.000191872000414
+events 1200 elapsed 8.000142618000154
+events 1200 elapsed 8.000347440000041
+RESULT {"rate": 150, "n": 18000, "start": 28003, "end": 46003.0, "seconds": 129.754, "effective": 138.72, "latency_s": [15.404, 34.53, 39.33], "backlog_peak": 6075.0, "errors": 0, "lost": 0, "extra": 0, "duplicate_events": 0, "duplicate_facts": 0, "facts": 1200, "amount": 538903.0, "alerts": 88, "quality": [46003, 1200, 2, 44801], "batches": 12}
+RESOURCES 150 26 [378.1, 3460]
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+Grafana 14 panneaux 6 règles OK
+events 1200 elapsed 4.800183735999781
+events 1200 elapsed 4.8001660060003815
+events 1200 elapsed 4.800263597000139
+events 1200 elapsed 4.800161252999715
+events 1200 elapsed 4.800187457999982
+events 1200 elapsed 4.800192596000215
+events 1200 elapsed 4.800167398999747
+events 1200 elapsed 4.800186496999686
+events 1200 elapsed 4.8001793459998225
+events 1200 elapsed 4.800173709000319
+events 1200 elapsed 4.800204279999889
+events 1200 elapsed 4.80015953999964
+events 1200 elapsed 4.800210981999953
+events 1200 elapsed 4.800213498000176
+events 1200 elapsed 4.800198953999825
+events 1200 elapsed 4.800166322000223
+events 1200 elapsed 4.800188393000099
+events 1200 elapsed 4.800210254999911
+events 1200 elapsed 4.8002160410001125
+events 1200 elapsed 4.800335048999841
+events 1200 elapsed 4.80032073700022
+events 1200 elapsed 4.800352079000277
+events 1200 elapsed 4.800148614999671
+events 1200 elapsed 4.800144588999956
+events 1200 elapsed 4.800207009999667
+RESULT {"rate": 250, "n": 30000, "start": 46003, "end": 76003.0, "seconds": 136.542, "effective": 219.71, "latency_s": [13.832, 20.39, 21.99], "backlog_peak": 5650.0, "errors": 0, "lost": 0, "extra": 0, "duplicate_events": 0, "duplicate_facts": 0, "facts": 1200, "amount": 538903.0, "alerts": 88, "quality": [76003, 1200, 2, 74801], "batches": 15}
+RESOURCES 250 28 [340.0, 3681]
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+Grafana 14 panneaux 6 règles OK
+events 1200 elapsed 2.400179191999996
+events 1200 elapsed 2.4002123789996404
+events 1200 elapsed 2.4001854480002294
+events 1200 elapsed 2.400377972000115
+events 1200 elapsed 2.4002082700003484
+events 1200 elapsed 2.40022141999998
+events 1200 elapsed 2.4002245309998216
+events 1200 elapsed 2.4001854659995843
+events 1200 elapsed 2.400168809999741
+events 1200 elapsed 2.40022283899998
+events 1200 elapsed 2.4002391939998233
+events 1200 elapsed 2.4081521460002477
+events 1200 elapsed 2.4002002050001465
+events 1200 elapsed 2.400386704000084
+events 1200 elapsed 2.4001716470002066
+events 1200 elapsed 2.4002010039998822
+events 1200 elapsed 2.4002474480003
+events 1200 elapsed 2.4005597249997663
+events 1200 elapsed 2.4002471890003108
+events 1200 elapsed 2.4001846169999226
+events 1200 elapsed 2.4001763830001437
+events 1200 elapsed 2.4001744550000694
+events 1200 elapsed 2.4001498889997492
+events 1200 elapsed 2.400148893000278
+events 1200 elapsed 2.4002118679995874
+events 1200 elapsed 2.4002786419996482
+events 1200 elapsed 2.4002016039999035
+events 1200 elapsed 2.4002169720001802
+events 1200 elapsed 2.4002674419998584
+events 1200 elapsed 2.400191341000209
+events 1200 elapsed 2.400153188999866
+events 1200 elapsed 2.400188368000272
+events 1200 elapsed 2.4001806159999433
+events 1200 elapsed 2.5166210640004465
+events 1200 elapsed 2.403296984999997
+events 1200 elapsed 2.682301064999592
+events 1200 elapsed 2.62492634299997
+events 1200 elapsed 2.446648510000159
+events 1200 elapsed 2.400192059999881
+events 1200 elapsed 2.400214247000349
+events 1200 elapsed 2.400239355999929
+events 1200 elapsed 2.400270366999848
+events 1200 elapsed 2.4106940780002333
+events 1200 elapsed 2.9220164329999534
+events 1200 elapsed 3.6071485309998934
+events 1200 elapsed 6.288771400999849
+events 1200 elapsed 2.5617732689997865
+events 1200 elapsed 2.403429287000108
+events 1200 elapsed 2.4002498889999515
+events 1200 elapsed 2.4002252209998005
+RESULT {"rate": 500, "n": 60000, "start": 76003, "end": 136003.0, "seconds": 169.975, "effective": 352.99, "latency_s": [16.293, 49.113, 56.921], "backlog_peak": 17850.0, "errors": 0, "lost": 0, "extra": 0, "duplicate_events": 0, "duplicate_facts": 0, "facts": 1200, "amount": 538903.0, "alerts": 88, "quality": [136003, 1200, 2, 134801], "batches": 13}
+RESOURCES 500 31 [808.4, 3800]
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+Grafana 14 panneaux 6 règles OK
+
+[capsummary]
+ rate | batches | elapsed | steady | last_completion | sampled_lag
+------+---------+---------+--------+-----------------+-------------
+  150 |      12 |  129.75 |  157.8 |           129.8 |        5100
+  250 |      15 |  136.54 |  261.0 |           136.5 |        4075
+  500 |      13 |  169.97 |  384.8 |           170.0 |       16300
+(3 rows)
+
+[capend]
+ metric  | value
+---------+--------
+ connect |      1
+ events  | 136003
+ lag     |      0
+ offset  | 136003
+ spark   |      1
+(5 rows)
+ layer  | total  | valid | rejected | duplicates |    rejection_rate     |            updated
+--------+--------+-------+----------+------------+-----------------------+-------------------------------
+ stream | 136003 |  1200 |        2 |     134801 | 1.470555796563311e-05 | 2026-12-14 15:19:26.251369+00
+(1 row)
+74
+
+[capacitytests]
+.scores verified 1200
+2 passed in 41.86s
+
+[capacitygold]
+(1200, 1200, Decimal('538903.00'), 88)
+hourly_statistics 0
+daily_statistics 0
+transaction_types 0
+account_risk 0
+cube 0
+rollup 0
+
+[ciresult]
+{"conclusion":"success","createdAt":"2026-12-14T15:11:46Z","headSha":"7b1fa9236363abe9dda2de020b02e59680e7b346","status":"completed","updatedAt":"2026-12-14T15:20:52Z","url":"https://github.com/mohamedabouhanifa29-sketch/BankGuard_AI/actions/runs/49318458789"}

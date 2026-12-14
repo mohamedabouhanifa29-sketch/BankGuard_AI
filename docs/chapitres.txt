@@ -121,5 +121,5 @@ Recette et limites de la chaîne
 La charge de 100 événements par seconde a été absorbée avec un retard mesurable.
 Traitement incrémental|Sur 383 messages rejoués, la durée du lot passe de 76,34 à 42,71 s. Dans une copie isolée, deux occurrences d’une clé inédite ajoutent un seul fait. Les six agrégats concordent avec un recalcul SQL. Les sorties Kafka peuvent être réémises en cas de reprise.
 Trois minutes de charge|Sur 18 000 rejeux, la médiane vaut 19,03 s, le P95 57,96 s et le P99 65,16 s entre horodatage source et publication de l’offset. Les écritures finissent après 199 s. Les mesures incluent le démarrage à froid. Les vues BI ont été interrogées après rattrapage.
-Portée|Les tests à 10, 50 et 100 événements par seconde utilisent des clés du lot. Le plafond sur un flux de nouvelles transactions reste inconnu. Le test PaySim intégral comporte 0,436 % de fraudes contre 0,129 % au global. Une validation indépendante du simulateur reste nécessaire.
+Portée|Sur des clés existantes, le flux suit 250 événements par seconde pendant la fenêtre observée. À 500 demandés, le retard atteint 16 300 événements. Le plafond sur de nouvelles clés reste inconnu. Le test PaySim intégral comporte 0,436 % de fraudes contre 0,129 % au global. Une validation indépendante du simulateur reste nécessaire.
 docs/recette.md et docs/recette-preuves.txt
