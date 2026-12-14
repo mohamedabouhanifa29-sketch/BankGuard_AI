@@ -30,13 +30,13 @@ Architecture Lambda
 Le lot et le flux conservent chacun leur historique avant la réconciliation.
 Chemin historique|Spark conserve en Bronze les lignes du CSV préparé et leur heure de réception. Silver applique les conversions communes. Les étiquettes historiques servent à évaluer le modèle.
 Chemin rapide|Debezium lit le journal PostgreSQL. Structured Streaming traite les messages Kafka. Spark contrôle les champs et Great Expectations vérifie les motifs de rejet.
-Choix et coût|Lambda permet de reconstruire le lot indépendamment du flux. La jointure exclut les clés déjà présentes dans le lot. Le recalcul complet des agrégats limite la cadence et le lot prime en cas de conflit.
+Choix et coût|Lambda permet de reconstruire le lot indépendamment du flux. La jointure exclut les clés déjà présentes dans le lot. Le lot prime en cas de conflit. Le flux recalcule les groupes touchés. Les totaux généraux du cube et du rollup nécessitent encore une lecture globale.
 docs/architecture.md
 #
 Capture des changements
 Vingt écritures du simulateur ont produit vingt messages bruts au premier passage.
 Rythme d’émission|Le simulateur utilise une horloge monotone et des paquets ajustés au débit demandé. À dix opérations par seconde, le premier envoi de vingt lignes a pris environ deux secondes. Le rejeu demandé à cent par seconde a pris environ 0,20 seconde. Ces mesures couvrent uniquement la production dans PostgreSQL.
-Contrat CDC|Le connecteur PostgreSQL utilise pgoutput, une publication explicite et un emplacement de réplication dédié. Le routage transforme bg.public.events en transactions.raw. L’enveloppe Debezium inclut les métadonnées de capture. La charge métier contient le type, le montant et les soldes, sans les deux indicateurs de fraude.
+Contrat CDC|Le connecteur PostgreSQL utilise pgoutput, une publication explicite et un emplacement de réplication dédié. Le routage transforme bg_live.public.events en transactions.raw. L’enveloppe Debezium inclut les métadonnées de capture. La charge métier contient le type, le montant et les soldes, sans les deux indicateurs de fraude.
 Gestion des reprises|Chaque tentative réseau d’une même insertion réutilise le même UUID. PostgreSQL ignore un conflit sur cette clé. Un rejeu volontaire génère de nouveaux UUID tout en gardant les identifiants métier. Ainsi le système distingue une répétition technique du message et une seconde observation de la même opération.
 ingestion/cdc.py et debezium/config.json
 #
@@ -106,7 +106,7 @@ ml/model.py et airflow/dags/bankguard.py
 Exploitation et gouvernance
 Le catalogue SQL relie les données produites aux contrôles et aux usages.
 Publication|Spark écrit des tables intermédiaires puis PostgreSQL remplace les projections dans une transaction. Un index unique protège le grain de la table de faits. Le catalogue contient les colonnes, la source, la classification, le responsable générique et une description du parcours. Les dates du catalogue reflètent la publication.
-Accès|Le rôle analyst lit le schéma serving. Les interfaces sont publiées sur la boucle locale. Les secrets sont générés dans un fichier exclu de Git. Les identifiants de compte sont hachés avec un secret avant publication. Le stockage brut et les journaux techniques doivent rester sous contrôle de l’opérateur local.
+Accès|Les rôles SQL distinguent ingestion, CDC, flux, collecte, Grafana et analyse. Les interfaces sont publiées sur la boucle locale. Les secrets sont générés dans un fichier exclu de Git. Les identifiants de compte sont hachés avec un secret avant publication. Le stockage brut et les journaux techniques doivent rester sous contrôle de l’opérateur local.
 Surveillance|Grafana lit les mesures PostgreSQL. Le retard se calcule sur la partition unique en comparant la fin Kafka au dernier offset traité. Une alerte de flux arrêté peut donc être normale hors démonstration. La rétention Kafka est de 48 heures. Les autres historiques nécessitent une revue manuelle avant toute purge.
 config/init.sql et monitoring/collect.py
 #
@@ -117,9 +117,9 @@ Résultat du rapprochement|Silver conserve 100 clés, signale 100 répétitions 
 Incident observé|La publication de plusieurs millions de faits a invalidé le premier emplacement de réplication du flux de développement. La rétention de 2 Gio était insuffisante. Après passage à 16 Gio et réinitialisation avec un autre emplacement, la source conservée a été relue. La supervision contrôle maintenant la disponibilité effective du slot en plus de l’état déclaré par Connect.
 docs/paysim-flux.txt
 #
-Limites et programme de validation
-Le recalcul complet du micro-lot limite la vitesse de la chaîne.
-Mesures de bout en bout|Sur 383 messages réémis, la latence depuis Kafka passe de 104,25 à 81,11 s. Le calcul du lot passe de 99,02 à 76,34 s. Un seul essai par version ne suffit pas à garantir ce gain.
-Qualité du test|Le recomptage du CSV confirme les 914 611 négatifs et 4 006 positifs après l’heure 378. La fraude y représente 0,436 % contre 0,129 % au global. Ce test intégral décrit la période tardive du simulateur. La précision observée ne se transpose pas directement à une autre population.
-Vérifications et limites|Six dashboards Superset ont affiché leurs données. Les quatorze requêtes Grafana ont retourné des points sur 24 heures. Kafka a restitué dans l’ordre 30 000 messages en test isolé après cinq minutes de production. Il reste à mesurer les centiles de la chaîne complète et à limiter les calculs aux fenêtres modifiées.
-docs/audit.md et docs/audit-preuves.txt
+Recette et limites de la chaîne
+La charge de 100 événements par seconde a été absorbée avec un retard mesurable.
+Traitement incrémental|Sur 383 messages rejoués, la durée du lot passe de 76,34 à 42,71 s. Dans une copie isolée, deux occurrences d’une clé inédite ajoutent un seul fait. Les six agrégats concordent avec un recalcul SQL. Les sorties Kafka peuvent être réémises en cas de reprise.
+Trois minutes de charge|Sur 18 000 rejeux, la médiane vaut 19,03 s, le P95 57,96 s et le P99 65,16 s entre horodatage source et publication de l’offset. Les écritures finissent après 199 s. Les mesures incluent le démarrage à froid. Les vues BI ont été interrogées après rattrapage.
+Portée|Les tests à 10, 50 et 100 événements par seconde utilisent des clés du lot. Le plafond sur un flux de nouvelles transactions reste inconnu. Le test PaySim intégral comporte 0,436 % de fraudes contre 0,129 % au global. Une validation indépendante du simulateur reste nécessaire.
+docs/recette.md et docs/recette-preuves.txt

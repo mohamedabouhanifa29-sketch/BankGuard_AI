@@ -136,13 +136,13 @@ slides = [
     ),
     (
         "Latence du traitement",
-        "De 104,25 à 81,11 secondes",
-        "Sur 383 messages réémis, la latence depuis Kafka passe de 104,25 à 81,11 s. Le calcul du lot passe de 99,02 à 76,34 s. Un seul essai par version ne suffit pas à garantir ce gain.",
+        "De 76,34 à 42,71 s par lot",
+        "Sur 383 messages déjà connus, Silver traite les arrivées et Gold conserve les faits. Sur deux occurrences d’une nouvelle clé, un seul fait est ajouté. Les six agrégats concordent avec SQL.",
     ),
     (
         "Contrôles et limites",
-        "Six vues métier et quatorze panneaux",
-        "Les six vues Superset ont affiché leurs données. Les quatorze requêtes Grafana ont renvoyé des mesures. Le test de cinq minutes à 100 messages par seconde couvre Kafka seul.",
+        "18 000 rejeux, aucun fait en double",
+        "À 100 événements par seconde, le P95 atteint 57,96 s et le retard se résorbe après la fin des envois. Les six vues Superset ont été filtrées et les six règles Grafana déclenchées en environnement isolé.",
     ),
 ]
 slides[8:8] = [

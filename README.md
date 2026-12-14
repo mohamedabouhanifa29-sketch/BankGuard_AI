@@ -116,3 +116,7 @@ Voir aussi [dictionnaire et gouvernance](docs/gouvernance.md), [proposition](doc
 ## Audit du 14 décembre 2026
 
 [Bilan technique](docs/audit.md) · [Preuves](docs/audit-preuves.txt) · [Exigences EMSI](docs/conformite.md)
+
+## Recette incrémentale
+
+[Mesures, limites et commandes de démonstration](docs/recette.md) · [Preuves](docs/recette-preuves.txt) · [Matrice EMSI](docs/conformite.md)

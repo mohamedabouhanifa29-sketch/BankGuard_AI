@@ -1,0 +1,212 @@
+[inc]
+bronze_s 8.348691940307617
+GX False [Row(reason='', count=381), Row(reason='identité,temps,type,montant,comptes,soldes', count=2)]
+incremental 383 100 2 0
+processed 0 42.720359802246094
+
+[novel]
+GX True [Row(reason='', count=2)]
+incremental 2 1 0 11
+processed 0 77.39254355430603
+
+[compare]
+(1201, 1201, Decimal('539558.00'), 89)
+hourly_statistics 0
+daily_statistics 0
+transaction_types 0
+account_risk 0
+cube 0
+rollup 0
+
+[gold_live]
+(1200, 1200, Decimal('538903.00'), 88)
+hourly_statistics 0
+daily_statistics 0
+transaction_types 0
+account_risk 0
+cube 0
+rollup 0
+
+[e2e]
+RESULT {"rate": 10, "n": 600, "start": 383, "end": 983.0, "seconds": 78.674, "effective": 7.63, "latency_s": [34.538, 58.235, 60.635], "backlog_peak": 567.0, "errors": 0, "lost": 0, "extra": 0, "duplicate_events": 0, "duplicate_facts": 0, "facts": 1200, "amount": 538903.0, "alerts": 88, "quality": [983, 600, 2, 381], "batches": 3}
+RESOURCES 10 17 [478.7, 5083]
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+3 Offsets en attente 388 1797260049921 0
+Grafana 14 panneaux 6 règles OK
+RESULT {"rate": 50, "n": 3000, "start": 983, "end": 3983.0, "seconds": 85.845, "effective": 34.95, "latency_s": [27.236, 37.013, 39.408], "backlog_peak": 2005.0, "errors": 0, "lost": 0, "extra": 0, "duplicate_events": 0, "duplicate_facts": 0, "facts": 1200, "amount": 538903.0, "alerts": 88, "quality": [3983, 1200, 2, 2781], "batches": 5}
+RESOURCES 50 17 [329.8, 5429]
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+3 Offsets en attente 394 1797260141860 0
+Grafana 14 panneaux 6 règles OK
+RESULT {"rate": 100, "n": 6000, "start": 3983, "end": 9983.0, "seconds": 69.762, "effective": 86.01, "latency_s": [14.284, 18.974, 19.752], "backlog_peak": 2040.0, "errors": 0, "lost": 0, "extra": 0, "duplicate_events": 0, "duplicate_facts": 0, "facts": 1200, "amount": 538903.0, "alerts": 88, "quality": [9983, 1200, 2, 8781], "batches": 7}
+RESOURCES 100 15 [295.7, 5825]
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+3 Offsets en attente 400 1797260233029 0
+Grafana 14 panneaux 6 règles OK
+
+[sustained]
+RESULT {"rate": 100, "n": 18000, "start": 9983, "end": 27983.0, "seconds": 199.031, "effective": 90.44, "latency_s": [19.03, 57.96, 65.157], "backlog_peak": 6700.0, "errors": 0, "lost": 0, "extra": 0, "duplicate_events": 0, "duplicate_facts": 0, "facts": 1200, "amount": 538903.0, "alerts": 88, "quality": [27983, 1200, 2, 26781], "batches": 14}
+RESOURCES 100 41 [315.8, 5334]
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+3 Offsets en attente 419 1797260513107 0
+Grafana 14 panneaux 6 règles OK
+
+[lag]
+  palier  | max_lag
+----------+---------
+ 10       |     544
+ 100      |    1650
+ 100 long |    5360
+ 50       |    1380
+(4 rows)
+ count
+-------
+    34
+(1 row)
+
+[permissions2]
+bg_monitor allowed / denied OK
+bg_stream allowed / denied OK
+bg_grafana allowed / denied OK
+bg_ingest allowed / denied OK
+bg_cdc allowed / denied OK
+analyst allowed / denied OK
+
+[registrycheck]
+shadow 1 RandomForestClassifier 0.8148148148148148
+shadow 2 RandomForestClassifier 0.8148148148148148
+shadow 1 RandomForestClassifier 0.8148148148148148
+BankGuard-test active 1 RandomForestClassifier 42
+BankGuard-paysim active 1 RandomForestClassifier 42
+
+[signalcheck]
+1.train 0 4459944 0 636
+1.train 1 3643 3570 3543
+2.validation 0 979852 0 133
+2.validation 1 564 559 555
+3.test 0 914611 0 153
+3.test 1 4006 3905 3878
+
+[filters]
+1 TRANSFER DashboardsChartsDatasets
+249
+111,325.00
+2 TRANSFER DashboardsChartsDatasets
+18,063.00
+3 TRANSFER DashboardsChartsDatasets
+447.09
+4 RandomForestClassifier DashboardsChartsDatasets
+RandomForestClassifier
+5 stream DashboardsChartsDatasets
+stream
+stream
+6 TRANSFER DashboardsChartsDatasets
+532,909
+485,291,987,263.17
+4,077
+
+[hour2]
+2 hour DashboardsChartsDatasets
+2000-01-01 00:00
+655.00
+10.00%
+
+[rules2]
+firing {'BankGuard · Offsets en attente': 'inactive', 'BankGuard · Latence maximale · s': 'inactive', 'BankGuard · Debezium': 'inactive', 'BankGuard · Spark Streaming': 'inactive', 'BankGuard · Erreurs de collecte': 'inactive', 'BankGuard · Erreurs Spark': 'inactive'}
+firing {'BankGuard · Offsets en attente': 'inactive', 'BankGuard · Latence maximale · s': 'inactive', 'BankGuard · Debezium': 'inactive', 'BankGuard · Spark Streaming': 'inactive', 'BankGuard · Erreurs de collecte': 'inactive', 'BankGuard · Erreurs Spark': 'inactive'}
+firing {'BankGuard · Offsets en attente': 'inactive', 'BankGuard · Latence maximale · s': 'inactive', 'BankGuard · Debezium': 'inactive', 'BankGuard · Spark Streaming': 'inactive', 'BankGuard · Erreurs de collecte': 'inactive', 'BankGuard · Erreurs Spark': 'inactive'}
+firing {'BankGuard · Offsets en attente': 'pending', 'BankGuard · Latence maximale · s': 'pending', 'BankGuard · Debezium': 'pending', 'BankGuard · Spark Streaming': 'pending', 'BankGuard · Erreurs de collecte': 'pending', 'BankGuard · Erreurs Spark': 'pending'}
+firing {'BankGuard · Offsets en attente': 'pending', 'BankGuard · Latence maximale · s': 'pending', 'BankGuard · Debezium': 'pending', 'BankGuard · Spark Streaming': 'pending', 'BankGuard · Erreurs de collecte': 'pending', 'BankGuard · Erreurs Spark': 'pending'}
+firing {'BankGuard · Offsets en attente': 'pending', 'BankGuard · Latence maximale · s': 'pending', 'BankGuard · Debezium': 'pending', 'BankGuard · Spark Streaming': 'pending', 'BankGuard · Erreurs de collecte': 'pending', 'BankGuard · Erreurs Spark': 'pending'}
+firing {'BankGuard · Offsets en attente': 'pending', 'BankGuard · Latence maximale · s': 'pending', 'BankGuard · Debezium': 'pending', 'BankGuard · Spark Streaming': 'pending', 'BankGuard · Erreurs de collecte': 'pending', 'BankGuard · Erreurs Spark': 'pending'}
+firing {'BankGuard · Offsets en attente': 'firing', 'BankGuard · Latence maximale · s': 'firing', 'BankGuard · Debezium': 'firing', 'BankGuard · Spark Streaming': 'pending', 'BankGuard · Erreurs de collecte': 'firing', 'BankGuard · Erreurs Spark': 'pending'}
+firing {'BankGuard · Offsets en attente': 'firing', 'BankGuard · Latence maximale · s': 'firing', 'BankGuard · Debezium': 'firing', 'BankGuard · Spark Streaming': 'firing', 'BankGuard · Erreurs de collecte': 'firing', 'BankGuard · Erreurs Spark': 'firing'}
+inactive {'BankGuard · Offsets en attente': 'firing', 'BankGuard · Latence maximale · s': 'firing', 'BankGuard · Debezium': 'firing', 'BankGuard · Spark Streaming': 'firing', 'BankGuard · Erreurs de collecte': 'firing', 'BankGuard · Erreurs Spark': 'firing'}
+inactive {'BankGuard · Offsets en attente': 'firing', 'BankGuard · Latence maximale · s': 'firing', 'BankGuard · Debezium': 'firing', 'BankGuard · Spark Streaming': 'firing', 'BankGuard · Erreurs de collecte': 'firing', 'BankGuard · Erreurs Spark': 'firing'}
+inactive {'BankGuard · Offsets en attente': 'firing', 'BankGuard · Latence maximale · s': 'firing', 'BankGuard · Debezium': 'firing', 'BankGuard · Spark Streaming': 'firing', 'BankGuard · Erreurs de collecte': 'firing', 'BankGuard · Erreurs Spark': 'firing'}
+inactive {'BankGuard · Offsets en attente': 'inactive', 'BankGuard · Latence maximale · s': 'inactive', 'BankGuard · Debezium': 'inactive', 'BankGuard · Spark Streaming': 'inactive', 'BankGuard · Erreurs de collecte': 'inactive', 'BankGuard · Erreurs Spark': 'inactive'}
+
+[recovery]
+1200|1200|538903.00|88
+commit 33
+infra 29.217999999999847
+slot 65.98400000000038
+offset 264.9840000000004
+bi 267.84299999999985
+1200|1200|538903.00|88
+commit 34
+stream|28003|1200|2|26801|7.142091918722994e-05|2026-12-14 15:07:03.034484+00
+
+[endsql]
+ objects | lineage
+---------+---------
+      34 |      34
+(1 row)
+ dataset |   split    |       algorithm        | runs | signatures
+---------+------------+------------------------+------+------------
+ paysim  | test       | RandomForestClassifier |    1 |          1
+ paysim  | validation | GBTClassifier          |    1 |          1
+ paysim  | validation | LogisticRegression     |    1 |          1
+ paysim  | validation | RandomForestClassifier |    1 |          1
+ test    | test       | RandomForestClassifier |    3 |          1
+ test    | validation | GBTClassifier          |    3 |          1
+ test    | validation | LogisticRegression     |    3 |          1
+ test    | validation | RandomForestClassifier |    3 |          1
+(8 rows)
+      metric       |              ts               |       value
+-------------------+-------------------------------+--------------------
+ connect           | 2026-12-14 15:07:20.10302+00  |                  1
+ duration          | 2026-12-14 15:07:12.208623+00 | 190.29270839691162
+ events            | 2026-12-14 15:07:20.10302+00  |              28003
+ lag               | 2026-12-14 15:07:20.10302+00  |                  0
+ offset            | 2026-12-14 15:07:12.208623+00 |              28003
+ processing_errors | 2026-12-14 11:35:51.980074+00 |                  1
+ spark             | 2026-12-14 15:07:20.10302+00  |                  1
+(7 rows)
+  rolname   | rolsuper | rolreplication
+------------+----------+----------------
+ bg_monitor | f        | f
+ bg_stream  | f        | f
+ bg_ingest  | f        | f
+ bg_grafana | f        | f
+ bg_cdc     | f        | t
+(5 rows)
+
+[lasttests]
+.scores verified 1200
+2 passed in 9.90s
+
+[lastapi]
+1 Événements Kafka cumulés 427 1797260855273 28003
+2 Entrées par seconde 420 1797260855273 0
+3 Offsets en attente 432 1797260855273 0
+4 Traitement du lot · s 35 1797260832208 190.29270839691162
+5 Latence maximale · s 35 1797260832208 194.336623
+6 Scores 36 1797260829759 1200
+7 Alertes métier 36 1797260829759 88
+8 Debezium 436 1797260855273 1
+9 Spark Streaming 436 1797260855273 1
+10 MLflow 436 1797260855273 1
+11 Collecteur 436 1797260855273 1
+12 Erreurs de collecte 436 1797260855273 0
+13 Écart relatif du montant moyen 7 1797254591058 0.007895489169786014
+14 Erreurs Spark 4 1797248151980 1
+Grafana 14 panneaux 6 règles OK
+dashboard 6
+chart 35
+dataset 18
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+dashboard 6
+chart 35
+dataset 18
+Superset {'volume': 1144392944759.77, 'alerts': 8054, 'labels': 8213, 'n': 6362620}
+
+[cicheck]
+n ./scripts/demo.ps1	2026-12-14T14:57:15.9936897Z KPI (1200, 1200, Decimal('538903.00'), 88, 71)
+integration	Run ./scripts/demo.ps1	2026-12-14T14:58:35.7680505Z incremental 100 100 0 0
+integration	Run ./scripts/demo.ps1	2026-12-14T14:58:37.8382228Z processed 0 35.63648319244385
+integration	Run ./scripts/demo.ps1	2026-12-14T15:00:08.1911740Z incremental 200 100 0 0
+integration	Run ./scripts/demo.ps1	2026-12-14T15:00:10.0452151Z processed 1 36.30413579940796
+integration	Run ./scripts/demo.ps1	2026-12-14T15:00:19.3702055Z 7 passed in 0.08s
+integration	Run ./scripts/demo.ps1	2026-12-14T15:00:21.4264260Z 2 passed in 0.81s
+ct	Run python -m pytest tests/test_contract.py -q	2026-12-14T14:51:29.6812240Z 7 passed in 0.07s

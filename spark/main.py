@@ -175,7 +175,14 @@ def clean(df, layer, incremental=False):
     )
     for c in ["nameOrig", "nameDest"]:
         ok = ok.withColumn(
-            c, F.sha2(F.concat(F.lit(os.environ["BI_PASSWORD"]), F.col(c)), 256)
+            c,
+            F.sha2(
+                F.concat(
+                    F.lit(os.getenv("ACCOUNT_KEY") or os.environ["BI_PASSWORD"]),
+                    F.col(c),
+                ),
+                256,
+            ),
         )
     ok = ok.withColumn(
         "business_time", F.expr("timestamp'2000-01-01' + (step-1)*interval 1 hour")
@@ -260,6 +267,10 @@ def process_batch(events, bid, started):
         with db() as conn, conn.cursor() as cur:
             cur.execute("select distinct model_version from serving.fact_transactions")
             ready = cur.fetchall() == [(str(active.version),)]
+    if not ready and os.getenv("POSTGRES_USER") == "bg_stream":
+        raise RuntimeError(
+            "Publish active model with the job service before resuming streaming"
+        )
     if ready:
         from incremental import refresh
 

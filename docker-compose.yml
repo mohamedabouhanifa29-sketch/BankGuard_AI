@@ -5,7 +5,7 @@ x-job: &job
   healthcheck:
     disable: true
   env_file: .env
-  environment:
+  environment: &runtime
     MLFLOW_TRACKING_URI: http://mlflow:5000
     GX_ANALYTICS_ENABLED: "false"
     PYTHONPATH: /app:/usr/local/spark/python:/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip
@@ -21,6 +21,14 @@ services:
   monitor:
     <<: *job
     profiles: [full,bi]
+    env_file: []
+    environment:
+      <<: *runtime
+      POSTGRES_USER: ${MONITOR_ROLE:-postgres}
+      POSTGRES_PASSWORD: ${BG_MONITOR_PASSWORD:-${POSTGRES_PASSWORD}}
+    volumes:
+      - ./monitoring:/app/monitoring:ro
+      - ./ingestion:/app/ingestion:ro
     command: [monitoring/collect.py]
     restart: on-failure
   grafana:
@@ -30,7 +38,8 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       GF_ANALYTICS_REPORTING_ENABLED: "false"
-      BI_PASSWORD: ${BI_PASSWORD}
+      METRICS_ROLE: ${METRICS_ROLE:-analyst}
+      BI_PASSWORD: ${BG_GRAFANA_PASSWORD:-${BI_PASSWORD}}
     volumes:
       - dashboards:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -63,7 +72,7 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__WEBSERVER__WORKERS: 1
       AIRFLOW__SCHEDULER__PARSING_PROCESSES: 1
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      WORKER_TOKEN: ${WORKER_TOKEN:-${ADMIN_PASSWORD}}
       _AIRFLOW_WWW_USER_CREATE: "true"
       _AIRFLOW_WWW_USER_USERNAME: admin
       _AIRFLOW_WWW_USER_PASSWORD: ${ADMIN_PASSWORD}
@@ -133,6 +142,23 @@ services:
   stream:
     <<: *job
     profiles: [full,live]
+    env_file: []
+    environment:
+      <<: *runtime
+      POSTGRES_USER: ${STREAM_ROLE:-postgres}
+      POSTGRES_PASSWORD: ${BG_STREAM_PASSWORD:-${POSTGRES_PASSWORD}}
+      ACCOUNT_KEY: ${ACCOUNT_KEY:-${BI_PASSWORD}}
+      SOURCE: ${SOURCE:-test}
+      MEDIUM: ${MEDIUM}
+      HIGH: ${HIGH}
+      CRITICAL: ${CRITICAL}
+    volumes:
+      - ./spark:/app/spark:ro
+      - ./ingestion:/app/ingestion:ro
+      - ./ml:/app/ml:ro
+      - ./scripts:/app/scripts:ro
+      - ./data/ready:/app/data/ready:ro
+      - lake:/lake
     command: [spark/main.py, stream]
     restart: on-failure
   mlflow:

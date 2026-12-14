@@ -29,9 +29,10 @@ def write_rows(cur, name, frame, keys):
     key = ",".join(keys)
     updates = ",".join(f"{c}=excluded.{c}" for c in columns if c not in keys)
     conflict = "update set " + updates if updates else "nothing"
-    cur.execute(
-        f"create unique index if not exists inc_{name} on serving.{name} ({key}) nulls not distinct"
-    )
+    if cur.connection.info.user != "bg_stream":
+        cur.execute(
+            f"create unique index if not exists inc_{name} on serving.{name} ({key}) nulls not distinct"
+        )
     execute_values(
         cur,
         f"insert into serving.{name} ({','.join(columns)}) values %s on conflict ({key}) do {conflict}",
@@ -173,7 +174,7 @@ def refresh(app, events, bronze, silver, active):
                 write_rows(c, name, frame, keys)
             write_rows(c, "gold_data_quality_metrics", quality, ("layer",))
             c.execute(
-                "insert into serving.quality_history select * from serving.gold_data_quality_metrics except select * from serving.quality_history"
+                "insert into serving.quality_history select q.* from serving.gold_data_quality_metrics q where not exists (select 1 from serving.quality_history h where (h.layer,h.total,h.valid,h.rejected)=(q.layer,q.total,q.valid,q.rejected))"
             )
             c.execute(
                 "insert into serving.metrics(metric,value) select 'predictions',count(*) from serving.fact_transactions union all select 'alerts',count(*) from serving.alerts"

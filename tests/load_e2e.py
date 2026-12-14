@@ -1,7 +1,9 @@
 """Run inside the BankGuard job image. Append synthetic replays, never reset offsets."""
 
 from datetime import datetime
-import json, math, time
+import json
+import math
+import time
 from kafka import KafkaConsumer, TopicPartition
 from ingestion.cdc import db, replay, status, SOURCE
 

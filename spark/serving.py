@@ -7,6 +7,7 @@ from pathlib import Path
 from pyspark import StorageLevel
 
 from ingestion.cdc import SOURCE, db
+from scripts.provision import lineage
 
 
 def facts(read):
@@ -156,7 +157,7 @@ def sync(s, read, save, exists, meta, archive=False):
             }.get(n, n.replace("_", " "))
             c.execute(
                 """insert into serving.catalog values (%s,%s,%s,%s,'Equipe BankGuard',now(),%s,%s,%s)
-            on conflict(name) do update set updated=now(),columns_json=excluded.columns_json,source=excluded.source""",
+            on conflict(name) do update set updated=now(),lineage=excluded.lineage,columns_json=excluded.columns_json,source=excluded.source""",
                 (
                     n,
                     desc,
@@ -166,7 +167,7 @@ def sync(s, read, save, exists, meta, archive=False):
                     if n.startswith(("bronze", "quarantine"))
                     else "synthétique pseudonymisé",
                     "Identité, montant, temps, type, soldes, comptes",
-                    "CSV / CDC → Bronze → GX → Silver → Gold → PostgreSQL → Superset / Grafana",
+                    lineage(n),
                 ),
             )
         c.execute(
@@ -221,9 +222,14 @@ def publish_archive(tables, meta):
                             f"COPY paysim.{name} FROM STDIN WITH (FORMAT CSV)", stream
                         )
             c.execute(
-                """insert into serving.catalog values (%s,%s,%s,'paysim','Equipe BankGuard',now(),'synthétique pseudonymisé','Rapprochement total, labels et clés','Bronze batch → Silver batch → Gold → paysim → Superset')
-                on conflict(name) do update set updated=now(),columns_json=excluded.columns_json""",
-                ("paysim." + name, name.replace("_", " "), json.dumps(df.dtypes)),
+                """insert into serving.catalog values (%s,%s,%s,'paysim','Equipe BankGuard',now(),'synthétique pseudonymisé','Rapprochement total, labels et clés',%s)
+                on conflict(name) do update set updated=now(),lineage=excluded.lineage,columns_json=excluded.columns_json""",
+                (
+                    "paysim." + name,
+                    name.replace("_", " "),
+                    json.dumps(df.dtypes),
+                    lineage("paysim." + name),
+                ),
             )
         c.execute(
             "create unique index if not exists paysim_tx_unique on paysim.fact_transactions(transaction_id)"

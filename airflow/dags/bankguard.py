@@ -11,7 +11,7 @@ def execute_job(job):
 
     result = requests.post(
         "http://worker:8081/" + job,
-        headers={"Authorization": os.environ["ADMIN_PASSWORD"]},
+        headers={"Authorization": os.environ["WORKER_TOKEN"]},
         timeout=10800,
     )
     result.raise_for_status()

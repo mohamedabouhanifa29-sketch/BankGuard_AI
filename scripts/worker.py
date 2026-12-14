@@ -18,7 +18,8 @@ class Handler(BaseHTTPRequestHandler):
         name = self.path[1:]
         if (
             not hmac.compare_digest(
-                self.headers.get("Authorization", ""), os.environ["ADMIN_PASSWORD"]
+                self.headers.get("Authorization", ""),
+                os.getenv("WORKER_TOKEN") or os.environ["ADMIN_PASSWORD"],
             )
             or name not in jobs
         ):

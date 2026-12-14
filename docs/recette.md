@@ -1,0 +1,67 @@
+﻿# Recette BankGuard AI du 14 décembre 2026
+
+[Extraits des journaux et des requêtes SQL](recette-preuves.txt) · [Exigences EMSI](conformite.md) · [Audit de départ](audit.md)
+
+## Calcul et cohérence
+
+Le flux existant reconstruit historiquement Silver à partir de Bronze, puis Gold, le modèle, les dimensions et les agrégats. Le nouveau chemin traite les événements entrants dans clean, fusionne les clés dans Silver, conserve la priorité du batch et sélectionne les clés du flux par leur événement gagnant. Les comptes qualité proviennent de Delta. Les rejets historiques ne sont plus systématiquement republiés. La clé de Bronze est le triplet topic, partition et offset.
+
+Les nouvelles clés alimentent les variables, le modèle actif et les prédictions. Pour chaque groupe affecté, le calcul utilise toutes ses lignes puis remplace sa valeur dans Delta et PostgreSQL. Les sous-totaux utilisent une égalité qui rapproche les clés nulles. Les totaux généraux de CUBE et ROLLUP lisent encore l’ensemble des faits. Le chemin rapide évite un recalcul analytique lorsque toutes les clés sont déjà représentées. La publication SQL utilise une transaction, des contraintes uniques NULLS NOT DISTINCT et ON CONFLICT.
+
+| Essai isolé | Durée du lot | Observation |
+|---|---:|---|
+| Référence audit après optimisation initiale | 76,34 s | 383 messages |
+| Incrémental sur 383 messages | 42,71 s | 100 clés, 281 répétitions et 2 rejets attendus. Latence Kafka de 48,36 s |
+| Clé absente du batch envoyée deux fois | 77,39 s | 1 201 clés, 539 558 unités, 89 alertes dans bgaudit |
+
+Écart de 44 % sur le rejeu. Un seul passage par configuration, états initiaux des tables de flux différents et cache non contrôlé. Pour la nouvelle clé, les six projections concordent avec la requête complète sur les faits SQL. Les moyennes et ratios sont comparés à quatre décimales dans tests/compare_gold.py. Le test porte sur des insertions immuables avec un seul écrivain. Les mises à jour et suppressions CDC ne sont pas prises en charge. Il n’y a pas de transaction distribuée entre les différentes tables Delta, PostgreSQL et Kafka. Des republications de messages restent possibles. Le registre actif doit être publié dans les faits avant reprise du flux restreint.
+
+## Charge mesurée
+
+Paliers de 60 s, puis 180 s après redémarrage du moteur. L’émetteur relit les lignes synthétiques par cycles de 1 200 avec de nouveaux UUID. PostgreSQL, Debezium et Kafka reçoivent des événements réels. Les clés métier sont déjà dans le batch. Le chronomètre va de l’horodatage du corps source avant insertion à la mesure SQL de fin du micro-lot portant son offset. Les requêtes Superset et Grafana sont exécutées ensuite. Les centiles ne mesurent pas le rendu navigateur. Débit effectif calculé du début des insertions au dernier offset traité, rattrapage inclus.
+
+| Consigne / s | N | Débit / s | P50 s | P95 s | P99 s | Lag max observé | CPU max % | RAM max Mio |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 600 | 7,63 | 34,54 | 58,24 | 60,64 | 544 | 478,7 | 5 083 |
+| 50 | 3 000 | 34,95 | 27,24 | 37,01 | 39,41 | 1 380 | 329,8 | 5 429 |
+| 100 | 6 000 | 86,01 | 14,28 | 18,97 | 19,75 | 1 650 | 295,7 | 5 825 |
+| 100 prolongé | 18 000 | 90,44 | 19,03 | 57,96 | 65,16 | 5 360 | 315,8 | 5 334 |
+
+Lag calculé par le collecteur sur l’unique partition toutes les 15 s. Le champ backlog_peak des journaux estime séparément le retard source avant chaque validation. Docker stats somme huit services BankGuard, 100 % pour un cœur. Le producteur a tourné dans le conteneur de collecte aux premiers paliers et dans un job distinct exclu du cumul au dernier palier. L’échauffement, les filtres et d’autres contrôles simultanés limitent la comparabilité.
+
+Sur 27 600 événements de charge, aucune différence entre les UUID des insertions et ceux de Kafka, aucune erreur de traitement enregistrée et aucun fait dupliqué. Le test vérifie les offsets, la qualité cumulée et les faits. Il ne garantit pas un message de score distinct par occurrence de rejeu. La plus forte consigne éprouvée est 100/s. Le retard s’est résorbé après la fin des envois. La cadence maximale soutenable sans accumulation et celle d’un flux de clés inédites restent indéterminées. La progression des débits ne constitue pas une courbe de saturation.
+
+## Reprise et sécurité
+
+Arrêt contrôlé des six services applicatifs, redémarrage de PostgreSQL et Kafka, démarrage des six services et vingt nouveaux événements. À partir de l’arrêt initial, infrastructures prêtes en 29,22 s, première activation du slot en 65,98 s, offset 28 003 en 264,98 s et contrôles BI terminés en 267,84 s. Le slot live a temporairement reperdu sa connexion pendant la reprise. Le dernier lot a duré 190,29 s. Checkpoint 33 puis 34. Retard final nul. 1 200 identifiants distincts, 538 903 unités, 88 alertes, 2 rejets et 26 801 répétitions volontaires cumulées. Les 1 200 scores ont été rapprochés avec les faits. Une coupure en pleine transaction n’a pas été simulée.
+
+Cinq nouveaux rôles techniques et analyst ont réussi un contrôle positif et un refus SQL par rôle. Le compte de réplication dédié reste sensible. Les accès administratifs, le connecteur historique PaySim, les comptes web et le stockage local des secrets nécessitent encore un durcissement. La clé de pseudonymisation a conservé sa valeur, le mot de passe SQL analyst a changé. Le catalogue contient 34 objets avec 34 filiations documentées au niveau table. Le réglage reste local et ne vaut pas certification RGPD.
+
+## Modèles et interfaces
+
+Les deux alias actifs restent sur RandomForestClassifier version 1, graine 42. Sur BankGuard-test, trois itérations enregistrées par algorithme ont les mêmes matrices, F1 et PR-AUC. Un alias temporaire a parcouru les versions 1, 2 puis 1 et a été supprimé. PaySim ne dispose que d’une série. La reproductibilité bit à bit et un réentraînement indépendant PaySim ne sont pas démontrés. Le recomptage retrouve 3 905 fraudes sur 4 006 où le montant vide le compte et aucun cas équivalent parmi 914 611 négatifs. Ce signal du simulateur et la dérive temporelle limitent la généralisation.
+
+Sélections natives dans Chrome sur six pages. TRANSFER produit 249 opérations en synthèse, 18 063 de montant suspect sur Fraudes, 447,09 de montant moyen sur Transactions et 532 909 opérations PaySim. Apprentissage a été filtré sur RandomForestClassifier, Qualité sur stream. La première heure de Fraudes donne 655 de montant suspect. Les projections sans colonne compatible restent hors portée du filtre.
+
+Les quatorze panneaux ont renvoyé des mesures. Une instance Grafana temporaire, alimentée par bg_rules, a évalué les mêmes fichiers de règles avec un retard de 1 500, une latence de 180 s, deux indicateurs de disponibilité à zéro et deux indicateurs d’erreur à un. Les six états ont atteint firing puis inactive. L’instance a été arrêtée. Aucun envoi externe d’alerte n’a été vérifié.
+
+## Démonstration sur le poste déjà préparé
+
+Dans PowerShell à la racine du projet, laisser les huit services BankGuard actifs. Les commandes suivantes conservent le modèle actif. Le rejeu ajoute vingt événements et les contrôles s’effectuent lorsque le retard est revenu à zéro.
+
+~~~powershell
+docker compose --profile full ps
+docker compose run --rm --no-deps -T job ingestion/cdc.py 10 20
+docker compose logs --tail 20 stream
+docker compose exec -T db psql -U postgres -c "select distinct on(metric) metric,value,ts from serving.metrics where metric in ('lag','offset','events') order by metric,ts desc"
+docker compose run --rm --no-deps -T -e INTEGRATION=1 job -m pytest -q -p no:cacheprovider tests/test_live.py
+docker compose run --rm --no-deps -T job tests/compare_gold.py
+docker compose run --rm --no-deps -T job tests/permissions.py
+python tests/interfaces.py grafana superset paysim
+~~~
+
+Ouvrir [Superset](http://127.0.0.1:18088/superset/dashboard/bankguard-1/), [Grafana](http://127.0.0.1:13000/d/bankguard) et [MLflow](http://127.0.0.1:15000). Pour rejouer les paliers, lancer python scripts/load_run.py 10 50 100. LOAD_SECONDS règle la durée par palier. tests/restart_services.py interrompt les huit services. tests/dashboard_filters.py nécessite Playwright et Chrome. tests/grafana_rules.py nécessite le port local 13001 et une base de test distincte.
+
+Sur une installation vierge uniquement, scripts/demo.ps1 entraîne et promeut un modèle. Après initialisation des tables, scripts/secure.ps1 crée les rôles, sépare les secrets et actualise les services. Ne pas relancer la démonstration avec promotion pour une simple inspection du poste existant.
+
+[Actions de démonstration](https://github.com/mohamedabouhanifa29-sketch/BankGuard_AI/actions/runs/49314055881) sur 7a72626, durée 9 min 08 s, sept tests rapides et deux tests intégrés réussis. Les modifications de sécurité et les essais de charge ultérieurs ont été exécutés localement. Le workflow déclenché par push vérifie les contrats. Le scénario d’intégration est déclenché manuellement.

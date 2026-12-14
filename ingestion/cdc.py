@@ -23,11 +23,12 @@ TOPICS = "paysim." if ARCHIVE_REPLAY else "transactions."
 TABLE = "paysim_events" if ARCHIVE_REPLAY else "events"
 
 
-def db():
+def db(writer=False):
+    limited = writer and not ARCHIVE_REPLAY and os.getenv("BG_INGEST_PASSWORD")
     return psycopg2.connect(
         host="db",
-        user="postgres",
-        password=os.environ["POSTGRES_PASSWORD"],
+        user="bg_ingest" if limited else os.getenv("POSTGRES_USER", "postgres"),
+        password=os.environ["BG_INGEST_PASSWORD" if limited else "POSTGRES_PASSWORD"],
         dbname="postgres",
         connect_timeout=5,
     )
@@ -79,6 +80,13 @@ def configure():
             }
         )
     config["database.password"] = os.environ["POSTGRES_PASSWORD"]
+    if not ARCHIVE_REPLAY and os.getenv("BG_CDC_PASSWORD"):
+        config.update(
+            {
+                "database.user": "bg_cdc",
+                "database.password": os.environ["BG_CDC_PASSWORD"],
+            }
+        )
     requests.put(API + "/config", json=config, timeout=60).raise_for_status()
     for i in range(45):
         if status():
@@ -113,7 +121,7 @@ def replay(rate, limit, offset=0):
             for attempt in range(6):
                 try:
                     if conn is None:
-                        conn = db()
+                        conn = db(writer=True)
                     with conn, conn.cursor() as c:
                         execute_values(
                             c,
