@@ -112,3 +112,7 @@ Les transformations des deux chemins sont regroupées dans spark/main.py et les 
 Références de mise en œuvre : [compatibilité Delta](https://docs.delta.io/releases/), [Spark Kafka](https://spark.apache.org/docs/4.0.0/streaming/structured-streaming-kafka-integration.html), [PostgreSQL Debezium](https://debezium.io/documentation/reference/stable/connectors/postgresql.html), [MLflow Registry](https://mlflow.org/docs/latest/ml/model-registry/), [Airflow Compose](https://airflow.apache.org/docs/apache-airflow/2.10.5/howto/docker-compose/index.html), [Superset](https://superset.apache.org/docs/installation/docker-compose/), [Grafana](https://grafana.com/docs/grafana/latest/administration/provisioning/).
 
 Voir aussi [dictionnaire et gouvernance](docs/gouvernance.md), [proposition](docs/Proposition.pdf) et [contributions](docs/contributions.md).
+
+## Audit du 14 décembre 2026
+
+[Bilan technique](docs/audit.md) · [Preuves](docs/audit-preuves.txt) · [Exigences EMSI](docs/conformite.md)

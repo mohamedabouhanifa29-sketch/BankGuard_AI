@@ -1,0 +1,140 @@
+1 Événements Kafka cumulés 281 1797258470530 383
+2 Entrées par seconde 276 1797258470530 0
+3 Offsets en attente 284 1797258470530 0
+4 Traitement du lot · s 5 1797254673439 146.869971036911
+5 Latence maximale · s 5 1797254673439 178.37636
+6 Scores 6 1797254646132 1200
+7 Alertes métier 6 1797254646132 88
+8 Debezium 286 1797258470530 1
+9 Spark Streaming 286 1797258470530 1
+10 MLflow 286 1797258470530 1
+11 Collecteur 286 1797258470530 1
+12 Erreurs de collecte 286 1797258470530 0
+13 Écart relatif du montant moyen 7 1797254591058 0.007895489169786014
+14 Erreurs Spark 4 1797248151980 1
+Grafana 14 panneaux 6 règles OK
+1 Événements Kafka cumulés 283 1797258500901 383
+2 Entrées par seconde 278 1797258500901 0
+3 Offsets en attente 286 1797258500901 0
+4 Traitement du lot · s 5 1797254673439 146.869971036911
+5 Latence maximale · s 5 1797254673439 178.37636
+6 Scores 6 1797254646132 1200
+7 Alertes métier 6 1797254646132 88
+8 Debezium 288 1797258500901 1
+9 Spark Streaming 288 1797258500901 1
+10 MLflow 288 1797258500901 1
+11 Collecteur 288 1797258500901 1
+12 Erreurs de collecte 288 1797258500901 0
+13 Écart relatif du montant moyen 7 1797254591058 0.007895489169786014
+14 Erreurs Spark 4 1797248151980 1
+Grafana 14 panneaux 6 règles OK
+dashboard 6
+chart 35
+dataset 18
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+dashboard 6
+chart 35
+dataset 18
+Superset {'volume': 1144392944759.77, 'alerts': 8054, 'labels': 8213, 'n': 6362620}
+300 30.0
+600 60.0
+900 90.0
+1200 120.0
+1500 150.0
+1800 180.0
+2100 210.0
+2400 240.0
+2700 270.0
+3000 300.0
+sent 30000 1008 300.00047667399997
+verified 30000
+.scores verified 100
+..Counter({('train', 0): 4459944, ('validation', 0): 979852, ('test', 0): 914611, ('test', 1): 4006, ('train', 1): 3643, ('validation', 1): 564})
+LogisticRegression 4 89166
+RandomForestClassifier 4 89166
+GBTClassifier 4 89166
+4 passed in 120.10s (0:02:00)
+before.log
+GX False [Row(reason='', count=381), Row(reason='identité,temps,type,montant,comptes,soldes', count=2)]
+KPI (1200, 1200, Decimal('538903.00'), 88, 71)
+processed 0 101.83415198326111
+after.log
+bronze_s 18.813907623291016
+GX False [Row(reason='', count=381), Row(reason='identité,temps,type,montant,comptes,soldes', count=2)]
+gold_s 64.5744571685791
+KPI (1200, 1200, Decimal('538903.00'), 88, 71)
+processed 0 96.14652800559998
+pairedbefore.log
+GX False [Row(reason='', count=381), Row(reason='identité,temps,type,montant,comptes,soldes', count=2)]
+KPI (1200, 1200, Decimal('538903.00'), 88, 71)
+processed 0 99.02503800392151
+pairedafter.log
+bronze_s 8.822507858276367
+GX False [Row(reason='', count=381), Row(reason='identité,temps,type,montant,comptes,soldes', count=2)]
+gold_s 46.08102059364319
+KPI (1200, 1200, Decimal('538903.00'), 88, 71)
+processed 0 76.35392904281616
+              ts               |  metric  |       value
+-------------------------------+----------+--------------------
+ 2026-12-14 11:34:04.794096+00 | duration |  90.67027759552002
+ 2026-12-14 11:34:04.794096+00 | latency  |         506.519096
+ 2026-12-14 11:38:01.006004+00 | duration | 112.97375798225403
+ 2026-12-14 11:38:01.006004+00 | latency  |         231.411004
+ 2026-12-14 11:59:02.588534+00 | duration |   65.2799060344696
+ 2026-12-14 11:59:02.588534+00 | latency  |         151.402534
+ 2026-12-14 12:11:46.045239+00 | duration |  80.76751923561096
+ 2026-12-14 12:11:46.045239+00 | latency  |         129.506239
+ 2026-12-14 13:24:33.43936+00  | duration |   146.869971036911
+ 2026-12-14 13:24:33.43936+00  | latency  |          178.37636
+ 2026-12-14 14:25:44.48274+00  | latency  |        10806.20774
+ 2026-12-14 14:25:44.48274+00  | duration | 101.82213068008423
+ 2026-12-14 14:28:02.79782+00  | duration |  96.12782549858093
+ 2026-12-14 14:28:02.79782+00  | latency  |        10944.52282
+ 2026-12-14 14:31:32.778983+00 | duration |  75.73015260696411
+ 2026-12-14 14:31:32.778983+00 | latency  |         117.474983
+ 2026-12-14 14:33:48.934545+00 | duration |  99.01882314682007
+ 2026-12-14 14:33:48.934545+00 | latency  |         104.245545
+ 2026-12-14 14:35:26.998106+00 | duration |  76.34307932853699
+ 2026-12-14 14:35:26.998106+00 | latency  |          81.105106
+(20 rows)
+
+ layer  | total | valid | rejected | duplicates |    rejection_rate    |            updated
+--------+-------+-------+----------+------------+----------------------+-------------------------------
+ batch  |  1200 |  1200 |        0 |          0 |                    0 | 2026-12-14 11:52:13.064576+00
+ stream |   383 |   100 |        2 |        281 | 0.005221932114882507 | 2026-12-14 14:34:44.242973+00
+(2 rows)
+
+ source | count | count
+--------+-------+-------
+ paysim |    12 |     1
+ test   |    22 |     1
+(2 rows)
+
+ rolname  | rolsuper | raw_read | fact_update | fact_read
+----------+----------+----------+-------------+-----------
+ postgres | t        | t        | t           | t
+ analyst  | f        | f        | f           | t
+(2 rows)
+
+       algorithm        |   split    |  tp  |   tn   |  fp  | fn  | threshold |         f1          |        pr_auc
+------------------------+------------+------+--------+------+-----+-----------+---------------------+----------------------
+ LogisticRegression     | validation |   50 | 977920 | 1932 | 514 |      0.99 | 0.03927729772191673 | 0.012118255218379635
+ RandomForestClassifier | validation |  554 | 979850 |    2 |  10 |      0.85 |  0.9892857142857143 |    0.998983153221607
+ GBTClassifier          | validation |  564 | 979802 |   50 |   0 |      0.85 |  0.9575551782682513 |   0.9858484384089634
+ RandomForestClassifier | test       | 3936 | 914610 |    1 |  70 |      0.85 |  0.9910613118469093 |   0.9993353451318708
+(4 rows)
+
+  metric  |      value       |              ts
+----------+------------------+-------------------------------
+ connect  |                1 | 2026-12-14 14:36:42.140681+00
+ duration | 146.869971036911 | 2026-12-14 13:24:33.43936+00
+ events   |              383 | 2026-12-14 14:36:42.140681+00
+ lag      |                0 | 2026-12-14 14:36:42.140681+00
+ offset   |              383 | 2026-12-14 13:24:33.43936+00
+ spark    |                1 | 2026-12-14 14:36:42.140681+00
+(6 rows)
+
+ count | count |    sum    | sum
+-------+-------+-----------+-----
+  1200 |  1200 | 538903.00 |  88
+(1 row)

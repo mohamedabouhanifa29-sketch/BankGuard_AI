@@ -41,8 +41,63 @@ def test_route():
         re.sub(
             cfg["transforms.route.regex"],
             cfg["transforms.route.replacement"],
-            cfg["topic.prefix"]+".public.events",
+            cfg["topic.prefix"] + ".public.events",
         )
         == "transactions.raw"
     )
     assert "database.password" not in cfg
+
+
+def test_vector_allowlist():
+    import ast
+
+    tree = ast.parse((ROOT / "ml/model.py").read_text(encoding="utf8"))
+    (inputs,) = [
+        ast.literal_eval(n.value)
+        for n in tree.body
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "INPUTS"
+    ]
+    assert inputs == [
+        "amount",
+        "available",
+        "destination_balance",
+        "balance_ratio",
+        "hour_of_day",
+        "encoded",
+    ]
+
+
+def test_monitoring_contract():
+    import re
+
+    panels = json.loads((ROOT / "grafana/dashboard.json").read_text(encoding="utf8"))[
+        "panels"
+    ]
+    assert len({p["id"] for p in panels}) == len(panels) == 14
+    metrics = set()
+    for panel in panels:
+        (query,) = panel["targets"]
+        assert query["datasource"]["uid"] == "bg"
+        assert "$__timeFilter(ts)" in query["rawSql"]
+        metrics.add(re.search("metric='([a-z_]+)'", query["rawSql"])[1])
+    assert len(metrics) == 14
+
+
+def test_repository_boundary():
+    import subprocess
+
+    tracked = (
+        subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        .decode()
+        .split(chr(0))
+    )
+    for name in tracked:
+        if name == "artifacts/.gitkeep":
+            continue
+        assert not name.startswith(
+            ("data/ready/", "data/raw/", ".local/", "artifacts/")
+        )
+        assert not name.endswith((".env", ".key", ".pem", ".log", ".p12"))
+    for line in (ROOT / ".env.example").read_text().splitlines():
+        if "PASSWORD=" in line:
+            assert line.endswith("=")

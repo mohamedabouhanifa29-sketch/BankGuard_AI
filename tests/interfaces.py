@@ -18,7 +18,21 @@ def check_grafana():
     assert fetch("health")["database"] == "ok"
     panels = fetch("dashboards/uid/bankguard")["dashboard"]["panels"]
     rules = fetch("v1/provisioning/alert-rules")
-    assert len(panels) >= 12 and len(rules) >= 4
+    assert len(panels) == 14 and len(rules) >= 6
+    for panel in panels:
+        response = requests.post(
+            "http://127.0.0.1:13000/api/ds/query",
+            auth=auth,
+            json={"queries": panel["targets"], "from": "now-24h", "to": "now"},
+            timeout=20,
+        )
+        response.raise_for_status()
+        result = response.json()["results"]["A"]
+        assert not result.get("error"), panel["title"]
+        timestamps, values = result["frames"][0]["data"]["values"]
+        assert timestamps and len(timestamps) == len(values)
+        assert all(isinstance(v, (float, int)) for v in values)
+        print(panel["id"], panel["title"], len(values), timestamps[-1], values[-1])
     print(
         "Grafana",
         len(panels),
@@ -55,7 +69,9 @@ def check_superset(schema="serving"):
     fact = next(
         x
         for x in r.json()["result"]
-        if x["table_name"] == ("ps_fact_transactions" if schema=="paysim" else "fact_transactions") and x["schema"] == schema
+        if x["table_name"]
+        == ("ps_fact_transactions" if schema == "paysim" else "fact_transactions")
+        and x["schema"] == schema
     )
     session.headers.update(
         {

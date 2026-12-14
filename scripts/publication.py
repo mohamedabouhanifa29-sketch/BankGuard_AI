@@ -51,9 +51,30 @@ for title, parts in [("Rapport", chapters), ("Proposition", [chapters[0]])]:
         y = line(46, H - 114, name, 27, "B") - 10
         y = line(46, y, lead, 15, "B", teal) - 26
         if title == "Proposition":
-            body[2] = (
-                "Livrables et validation|Déployer les services sous Docker Compose, comparer trois modèles MLlib et publier les résultats via PostgreSQL, Superset et Grafana. Vérifier les sommes et les identifiants après reprise. Fournir un dépôt reproductible, le rapport, les preuves et le support de soutenance."
-            )
+            body = [
+                "Problème et source|Classer les opérations à examiner selon leur probabilité de fraude. PaySim fournit 6 362 620 transactions simulées en CSV. Un simulateur alimente PostgreSQL, puis Debezium et Kafka diffusent les changements.",
+                "Architecture et décision|Lambda rapproche historique et événements par identifiant dans Delta. Spark SQL calcule les volumes et les alertes. MLlib compare les modèles par PR-AUC et fixe le seuil par F1. Superset et Grafana suivent les résultats.",
+                "Protection et rôles proposés|Données simulées, comptes pseudonymisés et accès analytique en lecture seule. Trois responsabilités restent à attribuer au sein du groupe. La première couvre ingestion, Delta et qualité, la deuxième SQL et ML, la troisième Airflow, MLflow, tableaux de bord et gouvernance.",
+            ]
+        if name == "Architecture Lambda":
+            for row, labels in enumerate([
+                ["CSV PaySim", "Spark batch", "Bronze du lot", "Silver + GX"],
+                ["PostgreSQL", "CDC et Kafka", "Bronze du flux", "Silver + GX"],
+                ["Fusion Gold", "SQL et MLlib", "PostgreSQL", "Superset"],
+            ]):
+                for col, label in enumerate(labels):
+                    x = 46 + 130 * col
+                    c.setFillColor(teal if row == 2 else navy)
+                    c.roundRect(x, y - 24, 112, 25, 4, fill=1, stroke=0)
+                    c.setFillColorRGB(1,1,1)
+                    c.setFont("B", 10)
+                    c.drawCentredString(x + 56, y - 15, label)
+                    if col < 3:
+                        line(x + 114, y - 15, "→", 11, "B", teal)
+                y -= 31
+                if row == 1:
+                    y = line(46, y - 9, "Les deux tables Silver alimentent Gold par identifiant de transaction.", 11, "B", teal) - 8
+            y -= 16
         for block in body:
             heading, text = block.split("|")
             y = line(46, y, heading, 13, "B") - 6
@@ -115,13 +136,13 @@ slides = [
     ),
     (
         "Latence du traitement",
-        "90,7 secondes pour le premier micro-lot",
-        "Le second a pris 113 secondes. Le recalcul des projections et le rechargement du modèle limitent la cadence effective.",
+        "De 104,25 à 81,11 secondes",
+        "Sur 383 messages réémis, la latence depuis Kafka passe de 104,25 à 81,11 s. Le calcul du lot passe de 99,02 à 76,34 s. Un seul essai par version ne suffit pas à garantir ce gain.",
     ),
     (
-        "Prochain essai",
-        "Mesurer le retard en continu",
-        "Réduire les calculs aux clés modifiées, vérifier la concordance des écrans et mesurer le retard sous charge avant toute extrapolation.",
+        "Contrôles et limites",
+        "Six vues métier et quatorze panneaux",
+        "Les six vues Superset ont affiché leurs données. Les quatorze requêtes Grafana ont renvoyé des mesures. Le test de cinq minutes à 100 messages par seconde couvre Kafka seul.",
     ),
 ]
 slides[8:8] = [

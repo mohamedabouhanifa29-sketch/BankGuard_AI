@@ -11,3 +11,11 @@ __pycache__/
 *.whl
 *.db
 .local/
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*.dump
+artifacts/
+.ruff_cache/

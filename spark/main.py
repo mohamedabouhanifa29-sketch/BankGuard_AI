@@ -24,7 +24,9 @@ s = (
     .config("spark.sql.session.timeZone", "UTC")
     .config("spark.ui.enabled", "false")
     .config("spark.sql.shuffle.partitions", "48" if SOURCE == "paysim" else "2")
-    .config("spark.databricks.delta.snapshotPartitions", "2")
+    .config(
+        "spark.databricks.delta.snapshotPartitions", "1" if SOURCE == "test" else "2"
+    )
     .config("spark.sql.files.maxPartitionBytes", "32m")
     .config("spark.sql.parquet.columnarReaderBatchSize", "1024")
     .config("spark.driver.extraJavaOptions", "-XX:ActiveProcessorCount=2")
@@ -43,6 +45,8 @@ def exists(name):
 
 def save(df, name):
     print("Delta", name, flush=True)
+    if SOURCE == "test":
+        df = df.coalesce(1)
     df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").save(
         ROOT + name
     )
@@ -76,7 +80,7 @@ def raw():
     )
 
 
-def clean(df, layer):
+def clean(df, layer, incremental=False):
     cols = ["transaction_id"] + FIELDS
     if layer == "batch":
         schema = ", ".join(x + " STRING" for x in cols)
@@ -152,7 +156,11 @@ def clean(df, layer):
     )
     print("GX", result.success, groups)
     bad = parsed.filter("reason<>''")
-    save(bad, "quarantine_" + layer)
+    if incremental:
+        if not result.success or not exists("quarantine_stream"):
+            merge(bad, "quarantine_stream", "event_id")
+    else:
+        save(bad, "quarantine_" + layer)
     if not result.success:
         publish(bad.select("event_id", "reason", "received"), "dlq", "event_id")
     ok = (
@@ -172,6 +180,10 @@ def clean(df, layer):
     ok = ok.withColumn(
         "business_time", F.expr("timestamp'2000-01-01' + (step-1)*interval 1 hour")
     ).drop("raw", "reason", "rn")
+    if incremental:
+        out = merge(ok, "silver_stream", "transaction_id")
+        parsed.unpersist()
+        return out
     out = save(ok, "silver_" + layer)
     n = sum(x["count"] for x in groups)
     rejected = sum(x["count"] for x in groups if x["reason"])
@@ -215,7 +227,16 @@ def gold():
 
 def consume(events, bid):
     started = time.time()
-    if events.isEmpty():
+    events.persist(StorageLevel.MEMORY_AND_DISK)
+    try:
+        process_batch(events, bid, started)
+    finally:
+        events.unpersist()
+
+
+def process_batch(events, bid, started):
+    end = events.agg(F.max("offset"), F.min("timestamp")).first()
+    if end[0] is None:
         return
     raw_events = events.selectExpr(
         "cast(value as string) raw",
@@ -226,10 +247,30 @@ def consume(events, bid):
         "concat(topic,':',partition,':',offset) event_id",
     )
     bronze = merge(raw_events, "bronze_stream", "event_id")
-    clean(bronze, "stream")
-    gold()
-    serve(raw_events)
-    end = raw_events.agg(F.max("offset"), F.min("received")).first()
+    print("bronze_s", time.time() - started)
+    from ml.model import NAME, MlflowClient
+
+    active = MlflowClient().get_model_version_by_alias(NAME, "active")
+    if active.tags["dataset"] != META["sha256"]:
+        raise ValueError("dataset incompatible")
+    ready = all(
+        exists(n) for n in ("gold_fraud_predictions", "gold_rollup", "silver_batch")
+    )
+    if ready:
+        with db() as conn, conn.cursor() as cur:
+            cur.execute("select distinct model_version from serving.fact_transactions")
+            ready = cur.fetchall() == [(str(active.version),)]
+    if ready:
+        from incremental import refresh
+
+        silver = clean(raw_events, "stream", incremental=True)
+        refresh(sys.modules[__name__], raw_events, bronze, silver, active)
+        emit_scores(raw_events, read("gold_fraud_predictions"))
+    else:
+        clean(bronze, "stream")
+        gold()
+        serve(raw_events)
+
     with db() as conn, conn.cursor() as cur:
         cur.execute(
             "insert into serving.metrics(metric,value) values ('offset',%s),('duration',%s),('latency',extract(epoch from now()-%s::timestamptz))",
@@ -253,7 +294,7 @@ def stream(once):
     query = (
         writer.trigger(availableNow=True)
         if once
-        else writer.trigger(processingTime="30 seconds")
+        else writer.trigger(processingTime="5 seconds")
     ).start()
     try:
         while query.isActive:
@@ -325,22 +366,30 @@ def serve(events=None, archive=False):
     save(pred.filter("prediction=1"), "gold_fraud_alerts")
     sync(s, read, save, exists, META, archive=archive)
     if events is not None:
-        ids = events.select(
-            F.get_json_object("raw", "$.after.transaction_id").alias("transaction_id")
-        ).distinct()
-        msg = pred.join(ids, "transaction_id").join(
-            read("silver_stream").select(
-                "transaction_id",
-                "business_time",
-                "ingested",
-                "amount",
-                "type",
-                "source",
-            ),
+        emit_scores(events, pred)
+
+
+def emit_scores(events, pred):
+    ids = events.select(
+        F.get_json_object("raw", "$.after.transaction_id").alias("transaction_id")
+    ).distinct()
+    msg = pred.join(ids, "transaction_id").join(
+        read("silver_stream").select(
             "transaction_id",
-        )
+            "business_time",
+            "ingested",
+            "amount",
+            "type",
+            "source",
+        ),
+        "transaction_id",
+    )
+    msg.persist(StorageLevel.MEMORY_AND_DISK)
+    try:
         publish(msg, "scored")
         publish(msg.filter("prediction=1"), "alerts")
+    finally:
+        msg.unpersist()
 
 
 def dispatch(mode):

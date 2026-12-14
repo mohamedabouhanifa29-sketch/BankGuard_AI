@@ -35,3 +35,47 @@ def test_serving():
         assert valid > 0 and dups > 0
         c.execute("select count(*) from serving.catalog")
         assert c.fetchone()[0] >= 15
+
+
+def test_scores_match_serving():
+    """Trace CDC keys through Kafka scoring into SQL without producing events."""
+    import json
+    from kafka import KafkaConsumer, TopicPartition
+    from ingestion.cdc import db
+
+    def messages(suffix):
+        k = KafkaConsumer(
+            bootstrap_servers="kafka:9092",
+            group_id=None,
+            enable_auto_commit=False,
+            consumer_timeout_ms=5000,
+        )
+        try:
+            tp = TopicPartition("transactions." + suffix, 0)
+            k.assign([tp])
+            k.seek_to_beginning()
+            end = k.end_offsets([tp])[tp]
+            for event in k:
+                if event.value:
+                    yield json.loads(event.value)
+                if event.offset + 1 >= end:
+                    return
+            pytest.fail("Kafka read incomplete")
+        finally:
+            k.close()
+
+    raw = {x["after"]["transaction_id"] for x in messages("raw") if x.get("after")}
+    scores = {x["transaction_id"]: x for x in messages("scored")}
+    assert scores and scores.keys() <= raw
+    with db() as conn, conn.cursor() as c:
+        c.execute(
+            "select transaction_id,prediction,fraud_probability,model_version from serving.fact_transactions where transaction_id=any(%s)",
+            (list(scores),),
+        )
+        rows = c.fetchall()
+        assert len(rows) == len(scores)
+        for key, prediction, probability, version in rows:
+            assert scores[key]["prediction"] == prediction
+            assert scores[key]["fraud_probability"] == pytest.approx(probability)
+            assert str(scores[key]["model_version"]) == str(version)
+        print("scores verified", len(scores))

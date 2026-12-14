@@ -28,9 +28,9 @@ ingestion/data.py
 #
 Architecture Lambda
 Le lot et le flux conservent chacun leur historique avant la réconciliation.
-Chemin historique|Spark lit le CSV enrichi comme texte. Bronze conserve le contenu de la ligne et l’heure de réception. Silver applique les conversions et les contrôles partagés. L’étiquette reste associée à la transaction pour l’évaluation supervisée. Le stockage Delta conserve les versions des écritures.
-Chemin rapide|Le simulateur écrit des événements dans PostgreSQL. Debezium lit le journal logique et publie les événements par Kafka Connect. Spark Structured Streaming extrait la charge JSON et utilise les mêmes règles métier. Les colonnes d’étiquettes restent nulles dans le flux valide.
-Choix et coût|La séparation permet de reconstruire la référence historique pendant que Kafka conserve les événements. Elle introduit deux historiques et plusieurs écritures par micro-lot. Le prototype recalcule les projections pour simplifier la vérification locale. Pour réduire la latence, il faudra limiter les mises à jour aux clés et aux fenêtres affectées.
+Chemin historique|Spark conserve en Bronze les lignes du CSV préparé et leur heure de réception. Silver applique les conversions communes. Les étiquettes historiques servent à évaluer le modèle.
+Chemin rapide|Debezium lit le journal PostgreSQL. Structured Streaming traite les messages Kafka. Spark contrôle les champs et Great Expectations vérifie les motifs de rejet.
+Choix et coût|Lambda permet de reconstruire le lot indépendamment du flux. La jointure exclut les clés déjà présentes dans le lot. Le recalcul complet des agrégats limite la cadence et le lot prime en cas de conflit.
 docs/architecture.md
 #
 Capture des changements
@@ -99,7 +99,7 @@ scripts/audit_signal.py
 Cycle de vie du modèle
 Le registre sépare le candidat retenu du modèle utilisé pour les scores.
 Traçabilité|MLflow reçoit chaque exécution, les paramètres d’apprentissage, l’empreinte du fichier et le schéma des variables. Les métriques de validation et les matrices sont stockées avec les fichiers du pipeline Spark. Le meilleur candidat reçoit une version de registre et le seuil associé.
-Mise en service|La commande de promotion met à jour l’alias active et mémorise la version antérieure dans previous. Le traitement recharge le pipeline à partir des artefacts du run associé. Une vérification compare l’empreinte du jeu à celle enregistrée. Un changement d’alias prend effet au prochain calcul.
+Mise en service|La commande de promotion met à jour l’alias active et mémorise la version antérieure dans previous. Le traitement réutilise le pipeline tant que son identifiant MLflow reste identique. Une vérification compare l’empreinte du jeu à celle enregistrée. Un changement d’alias prend effet au prochain calcul.
 Dérive et orchestration|Le suivi compare la moyenne des montants récents à la moyenne de l’apprentissage. Cette statistique univariée ne détecte pas tous les changements de distribution. Airflow regroupe les tâches coûteuses par processus Spark et délègue les calculs à un service interne. Le flux permanent reste indépendant.
 ml/model.py et airflow/dags/bankguard.py
 #
@@ -119,7 +119,7 @@ docs/paysim-flux.txt
 #
 Limites et programme de validation
 Le recalcul complet du micro-lot limite la vitesse de la chaîne.
-Mesures de bout en bout|Le premier traitement du lot de vingt messages a pris 90,68 secondes dans la fonction de micro-lot. La reprise suivante a pris 112,99 secondes. Les chiffres incluent les écritures Delta, le chargement du modèle et la reconstruction analytique. Le démarrage du moteur et l’attente en file sont distincts.
-Priorités techniques|Mettre en cache le modèle par version, calculer uniquement les clés modifiées et mettre à jour les fenêtres concernées réduirait le travail répété. Il faut ensuite comparer les résultats aux recalculs complets et mesurer la latence médiane et au 95e centile pour plusieurs cadences. Les objectifs de débit restent expérimentaux.
-Portée de la preuve|Après un épuisement du tas de 1 Gio, la reprise depuis Bronze a utilisé un tas de 2 Gio et un cache disque. L’API Superset retrouve les 6 362 620 clés PaySim, 8 213 labels et 8 054 alertes toutes périodes confondues. Les tests CDC couvrent des séries courtes. Une évaluation en conditions bancaires réelles reste hors périmètre.
-docs/PROGRESS.md et docs/conformite.md
+Mesures de bout en bout|Sur 383 messages réémis, la latence depuis Kafka passe de 104,25 à 81,11 s. Le calcul du lot passe de 99,02 à 76,34 s. Un seul essai par version ne suffit pas à garantir ce gain.
+Qualité du test|Le recomptage du CSV confirme les 914 611 négatifs et 4 006 positifs après l’heure 378. La fraude y représente 0,436 % contre 0,129 % au global. Ce test intégral décrit la période tardive du simulateur. La précision observée ne se transpose pas directement à une autre population.
+Vérifications et limites|Six dashboards Superset ont affiché leurs données. Les quatorze requêtes Grafana ont retourné des points sur 24 heures. Kafka a restitué dans l’ordre 30 000 messages en test isolé après cinq minutes de production. Il reste à mesurer les centiles de la chaîne complète et à limiter les calculs aux fenêtres modifiées.
+docs/audit.md et docs/audit-preuves.txt

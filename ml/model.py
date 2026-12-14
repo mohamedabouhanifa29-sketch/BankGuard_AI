@@ -1,3 +1,4 @@
+from functools import lru_cache
 import os
 import tempfile
 
@@ -184,13 +185,21 @@ def promote(alias="candidate"):
     print("active", target.version)
 
 
-def infer(features, meta):
+@lru_cache(maxsize=1)
+def load_active(run_id):
     client = MlflowClient()
-    v = client.get_model_version_by_alias(NAME, "active")
+    path = client.download_artifacts(run_id, "pipeline")
+    return PipelineModel.load(path), float(
+        client.get_run(run_id).data.params["mean_amount"]
+    )
+
+
+def infer(features, meta, version=None):
+    client = MlflowClient()
+    v = version or client.get_model_version_by_alias(NAME, "active")
     if v.tags["dataset"] != meta["sha256"]:
         raise ValueError("dataset incompatible")
-    path = client.download_artifacts(v.run_id, "pipeline")
-    baseline = float(client.get_run(v.run_id).data.params["mean_amount"])
+    model, baseline = load_active(v.run_id)
     recent = (
         features.orderBy(F.desc("step"), "transaction_id")
         .limit(10000)
@@ -202,7 +211,6 @@ def infer(features, meta):
             "insert into serving.metrics(metric,value) values ('drift',%s)",
             (abs(recent - baseline) / max(1, baseline),),
         )
-    model = PipelineModel.load(path)
     medium, high, critical = [
         float(os.environ[x]) for x in ("MEDIUM", "HIGH", "CRITICAL")
     ]
