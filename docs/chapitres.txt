@@ -1,0 +1,125 @@
+BankGuard AI
+Une alerte financière doit rester explicable et vérifiable lors du rejeu des données.
+Question de recherche|Comment rapprocher une transaction reçue par deux canaux sans augmenter artificiellement le volume ni le nombre d’alertes ? Le prototype suit chaque opération de son fichier source jusqu’à la table de faits. Un analyste peut retrouver son score, sa version de modèle et, si elle existe, son étiquette de fraude.
+Périmètre expérimental|Le projet utilise exclusivement des opérations synthétiques. Pour PaySim, la table Gold et les variables ML contiennent 6 362 620 lignes. Un jeu déterministe distinct sert à éprouver la chaîne jusqu’aux tableaux de bord. Les performances de classification sur ce second jeu ne permettent aucune conclusion sur une banque.
+Résultat central|Après un premier passage et un rejeu de vingt opérations du lot, le nombre de faits reste égal à 1 200. La somme des montants demeure 538 903 unités. La seconde exécution détecte également un événement non conforme. Cette expérience vérifie le rapprochement des identités sous les conditions décrites dans le rapport.
+docs/results.txt
+#
+Ressources et déploiement
+La mémoire disponible impose de séparer l’entraînement et la démonstration.
+Poste de travail|Windows 11 Professionnel dispose d’un i5-11300H avec huit processeurs logiques. Le système indiquait 16 461 148 Kio de mémoire visible et 3 084 148 Kio libres au premier relevé. Le volume C disposait de 413,47 Gio libres. Le moteur Docker Linux sous WSL2 partage environ 7,6 Gio avec plusieurs projets.
+Choix d’exécution|Les scripts d’import utilisent Python 3.11.8. L’image Jupyter fournit Spark 4.0.0 et Python 3.13.5. Les bibliothèques Scala de Delta et du connecteur Kafka ciblent Scala 2.13. Le traitement local utilise deux threads et un tas pilote de 1 024 Mio. La persistance repose sur des volumes nommés.
+Mesures ponctuelles|Le 14 décembre, le conteneur de flux utilisait 1,302 Gio et 243,98 % CPU selon Docker. Cette valeur agrège plusieurs cœurs. Kafka occupait 373,3 Mio et Connect 387,9 Mio. Un instantané ne décrit ni la moyenne ni le maximum. Le lancement simultané de tous les services demande une mesure supplémentaire.
+docker-compose.yml
+#
+Deux populations distinctes
+PaySim contient 8 213 fraudes étiquetées sur 6 362 620 opérations.
+Origine et licence|Le jeu de López-Rojas et collaborateurs est diffusé sur Kaggle par ealaxi sous le nom paysim1. Les métadonnées consultées indiquent CC BY-SA 4.0. Le dépôt conserve l’attribution, l’empreinte et les statistiques. Les fichiers lourds restent dans le répertoire local ignoré par Git.
+Contrôles observés|Le CSV couvre les étapes 1 à 743 et totalise 1 144 392 944 759,77 unités. Le champ isFlaggedFraud vaut un sur seulement seize opérations. L’utiliser comme vérité terrain changerait donc la définition du problème. Le taux calculé avec isFraud est proche de 0,129 %.
+Échantillon de développement|La graine 42 produit 1 200 lignes sur 120 étapes. Une ligne sur dix-sept est frauduleuse à partir de la première. Le générateur associe à ces lignes certains types et un montant égal au solde initial. Ce signal intentionnel simplifie le test d’intégration et limite toute extrapolation.
+docs/paysim.json et docs/test.json
+#
+Identité et provenance
+La clé associe la source, l’empreinte du CSV et le rang de la ligne.
+Stabilité|La lecture séquentielle précède la distribution Spark. Une clé construite après repartitionnement risquerait de dépendre du nombre de partitions. En revanche, le rang d’une ligne dans un fichier identique est stable. Le rejeu relit la même colonne préparée. Deux lignes de contenu identique à des positions différentes restent deux opérations.
+Contrôle d’intégrité|Le décompresseur vérifie le CRC pendant la lecture de l’archive. L’import compare l’en-tête ordonné, les onze champs et les labels binaires. Le profil PaySim exige le nombre de lignes et de fraudes attendus. Un fichier temporaire est publié après validation. Le SHA-256 permet de comparer les exécutions locales.
+Limites|L’empreinte calculée localement ne constitue pas une signature de l’éditeur. Modifier l’ordre des lignes ou la convention de fin de ligne produit une nouvelle population de clés. Pour une migration, isoler les volumes et le point de reprise avant de changer de source. Une erreur structurelle interrompt l’import et laisse le fichier original disponible.
+ingestion/data.py
+#
+Architecture Lambda
+Le lot et le flux conservent chacun leur historique avant la réconciliation.
+Chemin historique|Spark lit le CSV enrichi comme texte. Bronze conserve le contenu de la ligne et l’heure de réception. Silver applique les conversions et les contrôles partagés. L’étiquette reste associée à la transaction pour l’évaluation supervisée. Le stockage Delta conserve les versions des écritures.
+Chemin rapide|Le simulateur écrit des événements dans PostgreSQL. Debezium lit le journal logique et publie les événements par Kafka Connect. Spark Structured Streaming extrait la charge JSON et utilise les mêmes règles métier. Les colonnes d’étiquettes restent nulles dans le flux valide.
+Choix et coût|La séparation permet de reconstruire la référence historique pendant que Kafka conserve les événements. Elle introduit deux historiques et plusieurs écritures par micro-lot. Le prototype recalcule les projections pour simplifier la vérification locale. Pour réduire la latence, il faudra limiter les mises à jour aux clés et aux fenêtres affectées.
+docs/architecture.md
+#
+Capture des changements
+Vingt écritures du simulateur ont produit vingt messages bruts au premier passage.
+Rythme d’émission|Le simulateur utilise une horloge monotone et des paquets ajustés au débit demandé. À dix opérations par seconde, le premier envoi de vingt lignes a pris environ deux secondes. Le rejeu demandé à cent par seconde a pris environ 0,20 seconde. Ces mesures couvrent uniquement la production dans PostgreSQL.
+Contrat CDC|Le connecteur PostgreSQL utilise pgoutput, une publication explicite et un emplacement de réplication dédié. Le routage transforme bg.public.events en transactions.raw. L’enveloppe Debezium inclut les métadonnées de capture. La charge métier contient le type, le montant et les soldes, sans les deux indicateurs de fraude.
+Gestion des reprises|Chaque tentative réseau d’une même insertion réutilise le même UUID. PostgreSQL ignore un conflit sur cette clé. Un rejeu volontaire génère de nouveaux UUID tout en gardant les identifiants métier. Ainsi le système distingue une répétition technique du message et une seconde observation de la même opération.
+ingestion/cdc.py et debezium/config.json
+#
+Qualité à l’entrée de Silver
+Un message invalide a rejoint la quarantaine et le topic de rejet.
+Règles partagées|Spark convertit les montants en décimaux, contrôle leur signe, vérifie les comptes, les soldes et l’étape horaire. La catégorie est normalisée avant comparaison à la liste autorisée. Le contrôle d’identité valide la source et l’empreinte. Chaque défaut contribue à une liste de motifs.
+Rôle de Great Expectations|Spark regroupe les lignes par combinaison de motifs. Great Expectations vérifie que toutes les combinaisons sont vides sur cette petite table de contrôle. Ce mécanisme évite de transférer des millions de lignes au pilote Python. La précision du diagnostic dépend des règles Spark en amont.
+Lecture du résultat|Pour 41 messages reçus, la couche de flux contient 20 opérations distinctes, 20 répétitions et un rejet. Le taux de rejet est donc de 1 sur 41, soit 2,44 %. Les répétitions ne sont pas comptées comme des rejets. Les données brutes restent dans Delta tandis que le topic de rejet transporte la référence et le motif.
+spark/main.py
+#
+Réconciliation et reprise
+La clé métier empêche un second comptage dans la table de faits.
+Règle canonique|Dans chaque couche Silver, le tri par heure de réception puis identifiant technique choisit une observation par transaction. Gold conserve le lot et ajoute les clés de flux absentes du lot par une anti-jointure. La priorité au lot permet de retrouver les labels disponibles.
+Expérience|Les vingt premières opérations ont été envoyées deux fois. Les quarante messages valides correspondent à vingt clés déjà connues parmi les 1 200 lignes historiques. La cardinalité attendue est 1 200 + 20 moins 20. Le comptage distinct SQL, la somme des montants et la somme des alertes ont été comparés après les deux passages.
+Point de reprise|Le premier MERGE de reprise ne retrouvait pas la vue temporaire. La correction exécute la requête dans la session du DataFrame du micro-lot. Le point de reprise persistant a permis de terminer le lot suivant. Les topics de sortie peuvent répéter une clé. Leurs consommateurs doivent dédupliquer par transaction et version.
+docs/results.txt
+#
+Modèle décisionnel
+Le fait conserve séparément le score calculé et la fraude observée.
+Grain et dimensions|Chaque ligne correspond à une transaction. Les dimensions exposent heure, catégorie, compte et risque. Les comptes émetteur et destinataire partagent un référentiel pseudonymisé. Le champ confirmed reprend la vérité synthétique disponible et reste nul en son absence. La colonne prediction identifie une alerte au seuil actif.
+Indicateurs|La somme de prediction donne le nombre de suspicions. La somme du montant multiplié par prediction donne leur volume. La moyenne de confirmed ignore les valeurs manquantes. Pour consolider plusieurs périodes, diviser les effectifs cumulés par leurs dénominateurs respectifs évite de pondérer identiquement des périodes de tailles différentes.
+Agrégations|Spark SQL construit des statistiques horaires, quotidiennes, par type et par compte. CUBE combine le risque et le type. ROLLUP regroupe le type sous la journée. Les lignes de sous-total contiennent des dimensions nulles. Additionner sans filtrer les niveaux du cube réintroduirait un double comptage.
+spark/sql/analytics.sql
+#
+Variables et chronologie
+L’apprentissage ne voit que les informations disponibles avant l’opération.
+Variables retenues|Le vecteur réunit montant, soldes initiaux des deux parties, heure simulée, type encodé et rapport du montant au solde initial augmenté d’une unité. Cette convention rend le rapport défini à solde nul. Elle introduit un effet d’échelle à étudier sur les montants faibles.
+Prévention des fuites|Les soldes après transaction reflètent le résultat du traitement. Ils restent exclus du vecteur. Les noms de comptes et les deux indicateurs de fraude sont également exclus. L’indexation et l’encodage du type sont ajustés sur les seules données d’apprentissage. Les types inconnus disposent d’une catégorie de repli.
+Découpage|Les quantiles des étapes définissent les frontières sans séparer les opérations d’une même heure. Pour le jeu de test, les étapes 1 à 84 fournissent 840 lignes. Les étapes 85 à 102 donnent 180 observations de validation. Les étapes 103 à 120 constituent les 180 observations finales. Les proportions peuvent varier pour PaySim.
+spark/sql/features.sql
+#
+Comparaison des classifieurs
+La forêt aléatoire atteint une PR-AUC de 0,939 en validation.
+Déséquilibre|Les 840 lignes d’entraînement contiennent 50 exemples positifs et 790 négatifs. Le poids des positifs vaut 790 divisé par 50, soit 15,8. Les exemples de validation et de test gardent leur distribution. L’accuracy seule pourrait masquer l’échec d’un modèle sur la minorité.
+Expérience MLlib|La régression logistique utilise une régularisation de 0,01 et quinze itérations au maximum. La forêt comprend douze arbres de profondeur maximale cinq. Le boosting applique huit itérations avec profondeur quatre. Les modèles d’arbres utilisent la graine 42. Chaque pipeline est enregistré séparément.
+Sélection|En validation, la PR-AUC atteint 0,215 pour la régression, 0,939 pour la forêt et 0,900 pour le boosting. La sélection privilégie la PR-AUC puis le F1. Pour chaque modèle, sept seuils entre 0,10 et 0,99 sont comparés par F1 puis par taux de faux positifs croissant.
+ml/model.py
+#
+Résultats sur la période finale
+La forêt détecte les onze fraudes et produit cinq fausses alertes.
+Matrice de confusion|À un seuil de 0,25, les 180 observations finales donnent 11 vrais positifs, 164 vrais négatifs, 5 faux positifs et aucun faux négatif. La précision atteint 11 sur 16, soit 68,75 %. Le rappel est de 100 % sur onze cas. Un effectif aussi faible impose une interprétation prudente.
+Qualité du classement|Le F1 atteint 0,815 et le taux de faux positifs 5 sur 169, soit 2,96 %. La PR-AUC vaut 0,956 et la ROC-AUC 0,997. Ces deux aires comparent les classements à travers plusieurs seuils. Les coûts métier des erreurs ne sont pas connus.
+Population affichée|Sur les 1 200 observations, la projection de service affiche 88 alertes et 71 étiquettes positives. Ce total inclut les données d’entraînement. Seule la tranche finale sert à mesurer la généralisation. Le score pondéré demande une étude de calibration avant toute interprétation comme fréquence de fraude.
+docs/results.txt
+#
+Expérience PaySim
+La comparaison porte sur 980 416 opérations de validation sans sous-échantillonnage.
+Constitution des périodes|La première période se termine à l’étape 323 avec 4 463 587 opérations. La deuxième couvre les étapes 324 à 378 incluses. Les 918 617 opérations restantes forment la période finale. Les bornes observées diffèrent des quantiles théoriques car les opérations d’une même heure restent groupées.
+Apprentissage local|Pour réduire la pression mémoire, le hachage de la clé transactionnelle conserve environ 2 % des négatifs d’entraînement et les 3 643 positifs. Les 89 166 négatifs retenus donnent un poids de 24,476 aux positifs. La moyenne de référence du montant est calculée avant sous-échantillonnage. La quantité de négatifs du jeu final reste inchangée.
+Choix du modèle|La régression logistique atteint une PR-AUC de 0,0121 avec une ROC-AUC de 0,946. Le boosting atteint une PR-AUC de 0,9858. La forêt aléatoire arrive en tête avec 0,9990. Au seuil de validation 0,85 elle détecte 554 fraudes sur 564 et émet deux fausses alertes. Ce seuil reste fixe pour le test.
+docs/paysim-ml.txt
+#
+Lecture critique de PaySim
+Une relation entre le montant et le solde initial distingue fortement les classes.
+Test chronologique|À partir de l’étape 379, la forêt classe correctement 3 936 fraudes et 914 610 opérations négatives. Elle manque 70 fraudes et produit une fausse alerte. La précision vaut 99,97 %, le rappel 98,25 % et le F1 0,9911. La PR-AUC finale vaut 0,99934. Le jeu utilise des marqueurs de fraude simulés.
+Contrôle indépendant|Dans le CSV original, le montant égale le solde initial à moins d’un demi-centime pour 3 905 des 4 006 fraudes finales. Cette égalité ne concerne aucune des 914 611 opérations négatives de la période. Une forte dépendance existe déjà en apprentissage avec 3 570 fraudes sur 3 643. Le rapport montant sur solde donne au modèle accès à un signal voisin.
+Interprétation|Les variables sont antérieures à l’opération, mais elles reflètent les règles de génération du simulateur. Ce constat ne prouve pas à lui seul quelles variables déterminent chaque prédiction. Une étude complémentaire consisterait à retirer le rapport puis les soldes et comparer la PR-AUC sur une nouvelle période indépendante. Une généralisation au secteur bancaire serait prématurée.
+scripts/audit_signal.py
+#
+Cycle de vie du modèle
+Le registre sépare le candidat retenu du modèle utilisé pour les scores.
+Traçabilité|MLflow reçoit chaque exécution, les paramètres d’apprentissage, l’empreinte du fichier et le schéma des variables. Les métriques de validation et les matrices sont stockées avec les fichiers du pipeline Spark. Le meilleur candidat reçoit une version de registre et le seuil associé.
+Mise en service|La commande de promotion met à jour l’alias active et mémorise la version antérieure dans previous. Le traitement recharge le pipeline à partir des artefacts du run associé. Une vérification compare l’empreinte du jeu à celle enregistrée. Un changement d’alias prend effet au prochain calcul.
+Dérive et orchestration|Le suivi compare la moyenne des montants récents à la moyenne de l’apprentissage. Cette statistique univariée ne détecte pas tous les changements de distribution. Airflow regroupe les tâches coûteuses par processus Spark et délègue les calculs à un service interne. Le flux permanent reste indépendant.
+ml/model.py et airflow/dags/bankguard.py
+#
+Exploitation et gouvernance
+Le catalogue SQL relie les données produites aux contrôles et aux usages.
+Publication|Spark écrit des tables intermédiaires puis PostgreSQL remplace les projections dans une transaction. Un index unique protège le grain de la table de faits. Le catalogue contient les colonnes, la source, la classification, le responsable générique et une description du parcours. Les dates du catalogue reflètent la publication.
+Accès|Le rôle analyst lit le schéma serving. Les interfaces sont publiées sur la boucle locale. Les secrets sont générés dans un fichier exclu de Git. Les identifiants de compte sont hachés avec un secret avant publication. Le stockage brut et les journaux techniques doivent rester sous contrôle de l’opérateur local.
+Surveillance|Grafana lit les mesures PostgreSQL. Le retard se calcule sur la partition unique en comparant la fin Kafka au dernier offset traité. Une alerte de flux arrêté peut donc être normale hors démonstration. La rétention Kafka est de 48 heures. Les autres historiques nécessitent une revue manuelle avant toute purge.
+config/init.sql et monitoring/collect.py
+#
+Rejeu de PaySim et reprise
+Les 100 scores recalculés à partir du flux correspondent aux scores de l’archive.
+Protocole|Deux envois successifs des cent premières lignes du CSV empruntent une publication PostgreSQL dédiée. Le connecteur bankguard-paysim écrit dans paysim.raw. Le simulateur retire isFraud et isFlaggedFraud avant insertion. La lecture Structured Streaming utilise son propre point de reprise. La couche Bronze conserve les 200 observations.
+Résultat du rapprochement|Silver conserve 100 clés, signale 100 répétitions et ne rejette aucune ligne. Le traitement recharge le pipeline PaySim puis compare, par clé, montant, version, prédiction et probabilité avec le fait publié. Les 100 contrôles passent avec une tolérance numérique de 0,000000001. Les offsets finaux indiquent 100 scores et une alerte. Le fait historique reste en lecture seule.
+Incident observé|La publication de plusieurs millions de faits a invalidé le premier emplacement de réplication du flux de développement. La rétention de 2 Gio était insuffisante. Après passage à 16 Gio et réinitialisation avec un autre emplacement, la source conservée a été relue. La supervision contrôle maintenant la disponibilité effective du slot en plus de l’état déclaré par Connect.
+docs/paysim-flux.txt
+#
+Limites et programme de validation
+Le recalcul complet du micro-lot limite la vitesse de la chaîne.
+Mesures de bout en bout|Le premier traitement du lot de vingt messages a pris 90,68 secondes dans la fonction de micro-lot. La reprise suivante a pris 112,99 secondes. Les chiffres incluent les écritures Delta, le chargement du modèle et la reconstruction analytique. Le démarrage du moteur et l’attente en file sont distincts.
+Priorités techniques|Mettre en cache le modèle par version, calculer uniquement les clés modifiées et mettre à jour les fenêtres concernées réduirait le travail répété. Il faut ensuite comparer les résultats aux recalculs complets et mesurer la latence médiane et au 95e centile pour plusieurs cadences. Les objectifs de débit restent expérimentaux.
+Portée de la preuve|Après un épuisement du tas de 1 Gio, la reprise depuis Bronze a utilisé un tas de 2 Gio et un cache disque. L’API Superset retrouve les 6 362 620 clés PaySim, 8 213 labels et 8 054 alertes toutes périodes confondues. Les tests CDC couvrent des séries courtes. Une évaluation en conditions bancaires réelles reste hors périmètre.
+docs/PROGRESS.md et docs/conformite.md

@@ -1,0 +1,9 @@
+Grafana 14 panneaux 6 règles OK
+dashboard 6
+chart 35
+dataset 18
+Superset {'volume': 538903.0, 'alerts': 88, 'labels': 71, 'n': 1200}
+dashboard 6
+chart 35
+dataset 18
+Superset {'volume': 1144392944759.77, 'alerts': 8054, 'labels': 8213, 'n': 6362620}

@@ -1,0 +1,19 @@
+{
+  "source": "test",
+  "sha256": "ff858f639ac56cba912d7516ee0925d8dd21d682748ed89a7ab932ff9d9d4320",
+  "rows": 1200,
+  "frauds": 71,
+  "flagged": 0,
+  "amount": "538903",
+  "types": {
+    "TRANSFER": 249,
+    "PAYMENT": 236,
+    "CASH_OUT": 255,
+    "DEBIT": 217,
+    "CASH_IN": 243
+  },
+  "steps": [
+    1,
+    120
+  ]
+}

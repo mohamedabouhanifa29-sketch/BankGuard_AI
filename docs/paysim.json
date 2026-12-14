@@ -1,0 +1,19 @@
+{
+  "source": "paysim",
+  "sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+  "rows": 6362620,
+  "frauds": 8213,
+  "flagged": 16,
+  "amount": "1144392944759.77",
+  "types": {
+    "PAYMENT": 2151495,
+    "TRANSFER": 532909,
+    "CASH_OUT": 2237500,
+    "DEBIT": 41432,
+    "CASH_IN": 1399284
+  },
+  "steps": [
+    1,
+    743
+  ]
+}

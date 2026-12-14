@@ -1,0 +1,7 @@
+paysim.alerts:0:1
+paysim.dlq:0:0
+paysim.raw:0:200
+paysim.scored:0:100
+PaySim CDC 0 scores concordants 100 alertes 1
+|layer |total|valid|rejected|duplicates|rejection_rate|updated                   |
+|stream|200  |100  |0       |100       |0.0           |2026-12-14 12:10:32.920462|

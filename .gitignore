@@ -1,0 +1,13 @@
+.env
+*.log
+data/raw/
+data/ready/
+data/quarantine/
+__pycache__/
+.pytest_cache/
+.venv/
+*.zip
+*.jar
+*.whl
+*.db
+.local/

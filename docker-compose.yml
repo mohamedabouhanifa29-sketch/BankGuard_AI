@@ -1,0 +1,151 @@
+name: bankguard
+x-job: &job
+  image: bankguard:1
+  build: .
+  healthcheck:
+    disable: true
+  env_file: .env
+  environment:
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    GX_ANALYTICS_ENABLED: "false"
+    PYTHONPATH: /app:/usr/local/spark/python:/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip
+    PYSPARK_SUBMIT_ARGS: "--driver-memory ${DRIVER_MEMORY:-1024m} pyspark-shell"
+  volumes:
+    - .:/app:ro
+    - ./data:/app/data
+    - lake:/lake
+  tmpfs: [/app/artifacts]
+  depends_on:
+    db: {condition: service_healthy}
+services:
+  monitor:
+    <<: *job
+    profiles: [full,bi]
+    command: [monitoring/collect.py]
+    restart: on-failure
+  grafana:
+    image: grafana/grafana:11.6.3
+    profiles: [full,bi]
+    ports: ["127.0.0.1:13000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      BI_PASSWORD: ${BI_PASSWORD}
+    volumes:
+      - dashboards:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboard.json:/etc/bankguard/dashboard.json:ro
+  superset:
+    image: bankguard-superset:1
+    build: ./superset
+    profiles: [full,bi]
+    environment:
+      SUPERSET_SECRET_KEY: ${ADMIN_PASSWORD}
+      BI_PASSWORD: ${BI_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    ports: ["127.0.0.1:18088:8088"]
+    volumes:
+      - bi:/app/superset_home
+      - ./superset:/bank:ro
+    command: [bash, /bank/start.sh]
+  worker:
+    <<: *job
+    profiles: [full,orchestration]
+    command: [scripts/worker.py]
+  airflow:
+    image: apache/airflow:2.10.5-python3.11
+    profiles: [full,orchestration]
+    ports: ["127.0.0.1:18080:8080"]
+    volumes:
+      - orchestration:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags:ro
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__WORKERS: 1
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: 1
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: ${ADMIN_PASSWORD}
+      _AIRFLOW_DB_MIGRATE: "true"
+    command: [bash, -c, "airflow scheduler & exec airflow webserver"]
+  db:
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    command: [postgres, -c, wal_level=logical, -c, max_slot_wal_keep_size=16384]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      BI_PASSWORD: ${BI_PASSWORD:?}
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./config/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, localhost]
+      interval: 5s
+      retries: 20
+  permissions:
+    image: alpine:3.20
+    volumes: [broker:/broker]
+    command: [chown, "1000:1000", /broker]
+  kafka:
+    depends_on:
+      permissions: {condition: service_completed_successfully}
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+      KAFKA_LOG_RETENTION_HOURS: 48
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx320m
+    volumes: [broker:/tmp/kraft-combined-logs]
+    healthcheck:
+      test: [CMD-SHELL, "bash -c 'echo > /dev/tcp/localhost/9092'"]
+      interval: 5s
+      retries: 30
+  connect:
+    image: quay.io/debezium/connect:3.0.8.Final
+    restart: unless-stopped
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: bg
+      CONFIG_STORAGE_TOPIC: bg.config
+      OFFSET_STORAGE_TOPIC: bg.offsets
+      STATUS_STORAGE_TOPIC: bg.status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx384m
+    depends_on:
+      kafka: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8083/connectors]
+      interval: 5s
+      retries: 40
+  job:
+    <<: *job
+    profiles: [jobs]
+    command: [ingestion/cdc.py]
+  stream:
+    <<: *job
+    profiles: [full,live]
+    command: [spark/main.py, stream]
+    restart: on-failure
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.6.0
+    command: mlflow server --host 0.0.0.0 --allowed-hosts "mlflow:5000,localhost:15000,127.0.0.1:15000" --backend-store-uri sqlite:////store/ml.db --artifacts-destination /store/artifacts --workers 1
+    ports: ["127.0.0.1:15000:5000"]
+    volumes: [registry:/store]
+    profiles: [full,train]
+volumes:
+  dashboards:
+  bi:
+  orchestration:
+  pg:
+  lake:
+  broker:
+  registry:

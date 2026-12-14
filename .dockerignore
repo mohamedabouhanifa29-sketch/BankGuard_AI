@@ -1,0 +1,5 @@
+**
+!config/
+!config/jars.py
+!requirements.txt
+!Dockerfile

@@ -1,0 +1,6 @@
+bankguard  task_id=import_integrity
+bankguard  task_id=bronze_gx_silver_gold_features
+bankguard  task_id=fit_evaluate_register_candidate
+bankguard  task_id=refresh_active_model
+bankguard  task_id=check_cdc
+bankguard_health  task_id=check_connector

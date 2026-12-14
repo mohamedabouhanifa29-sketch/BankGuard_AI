@@ -1,0 +1,390 @@
+{
+  "title": "BankGuard | Exploitation",
+  "uid": "bankguard",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Événements Kafka cumulés",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='events' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Entrées par seconde",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='tps' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Offsets en attente",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='lag' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Traitement du lot · s",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='duration' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Latence maximale · s",
+      "gridPos": {
+        "x": 8,
+        "y": 7,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='latency' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Scores",
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='predictions' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Alertes métier",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='alerts' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Debezium",
+      "gridPos": {
+        "x": 8,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='connect' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Spark Streaming",
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='spark' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "MLflow",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='mlflow' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Collecteur",
+      "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='monitor' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Erreurs de collecte",
+      "gridPos": {
+        "x": 16,
+        "y": 21,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='errors' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Écart relatif du montant moyen",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='drift' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "bg"
+      },
+      "title": "Erreurs Spark",
+      "gridPos": {
+        "x": 8,
+        "y": 28,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='processing_errors' AND $__timeFilter(ts) ORDER BY ts",
+          "rawQuery": true,
+          "datasource": {
+            "type": "postgres",
+            "uid": "bg"
+          }
+        }
+      ]
+    }
+  ]
+}

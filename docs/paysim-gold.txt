@@ -1,0 +1,2 @@
+Gold Row(count(1)=6362620, count(DISTINCT transaction_id)=6362620, sum(amount)=Decimal('1144392944759.77'), sum(isFraud)=8213)
+Verified paysim 16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b

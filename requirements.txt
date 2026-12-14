@@ -1,0 +1,6 @@
+psycopg2-binary==2.9.10
+kafka-python==2.2.15
+mlflow-skinny==3.6.0
+great-expectations==1.11.1
+pandas==2.2.3
+pytest==8.4.1

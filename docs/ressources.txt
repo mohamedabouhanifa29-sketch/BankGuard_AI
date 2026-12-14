@@ -1,0 +1,10 @@
+bankguard-stream-1 463.7MiB / 7.606GiB 1.86%
+bankguard-airflow-1 1013MiB / 7.606GiB 3.32%
+bankguard-worker-1 10.22MiB / 7.606GiB 0.02%
+bankguard-superset-1 242.3MiB / 7.606GiB 0.01%
+bankguard-monitor-1 24.89MiB / 7.606GiB 0.00%
+bankguard-grafana-1 67.53MiB / 7.606GiB 0.22%
+bankguard-mlflow-1 186.8MiB / 7.606GiB 0.23%
+bankguard-connect-1 337MiB / 7.606GiB 1.06%
+bankguard-db-1 2.436GiB / 7.606GiB 30.84%
+bankguard-kafka-1 269.5MiB / 7.606GiB 2.46%

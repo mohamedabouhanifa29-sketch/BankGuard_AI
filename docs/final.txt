@@ -1,0 +1,21 @@
+ layer  | total | valid | rejected | duplicates |    rejection_rate    |            updated
+--------+-------+-------+----------+------------+----------------------+-------------------------------
+ batch  |  1200 |  1200 |        0 |          0 |                    0 | 2026-12-14 11:52:13.064576+00
+ stream |   283 |   100 |        2 |        181 | 0.007067137809187279 | 2026-12-14 12:11:07.769526+00
+(2 rows)
+
+    slot_name     | active | wal_status
+------------------+--------+------------
+ bankguard_paysim | t      | reserved
+ bankguard        | f      | lost
+ bankguard_live   | t      | reserved
+(3 rows)
+
+ metric  | value
+---------+-------
+ connect |     1
+ events  |   283
+ lag     |     0
+ mlflow  |     1
+ spark   |     1
+(5 rows)
