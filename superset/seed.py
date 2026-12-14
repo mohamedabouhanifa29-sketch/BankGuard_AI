@@ -108,7 +108,10 @@ with app.app_context():
         charts = []
         for j, (title, name) in enumerate(items):
             table = get(
-                SqlaTable, database_id=warehouse.id, schema=schema, table_name=("ps_"+name if i==6 else name)
+                SqlaTable,
+                database_id=warehouse.id,
+                schema=schema,
+                table_name=("ps_" + name if i == 6 else name),
             )
             table.database = warehouse
             session.flush()
@@ -194,7 +197,7 @@ with app.app_context():
                 SqlaTable,
                 database_id=warehouse.id,
                 schema=schema,
-                table_name="ps_fact_transactions" if i==6 else "fact_transactions",
+                table_name="ps_fact_transactions" if i == 6 else "fact_transactions",
             )
             fact.database = warehouse
             session.flush()
@@ -268,21 +271,25 @@ with app.app_context():
         dash.slices = charts
         dash.position_json = json.dumps(layout)
         filters = []
+        target = fact if i in (1, 2, 3, 6) else charts[0]
+        dataset_id = target.id if i in (1, 2, 3, 6) else target.datasource_id
+        choices = {4: [("algorithm", "Modèle")], 5: [("layer", "Couche")]}
         if i == 2:
-            for col, label in [("type", "Type"), ("business_time", "Heure métier")]:
-                filters.append(
-                    dict(
-                        id="NATIVE_FILTER-" + col,
-                        name=label,
-                        filterType="filter_select",
-                        type="NATIVE_FILTER",
-                        targets=[dict(datasetId=table.id, column=dict(name=col))],
-                        controlValues=dict(multiSelect=True, enableEmptyFilter=False),
-                        defaultDataMask=dict(extraFormData={}, filterState={}),
-                        cascadeParentIds=[],
-                        scope=dict(rootPath=["ROOT_ID"], excluded=[]),
-                    )
+            choices[i] = [("type", "Type"), ("business_time", "Heure métier")]
+        for col, label in choices.get(i, [("type", "Type")]):
+            filters.append(
+                dict(
+                    id="NATIVE_FILTER-" + col,
+                    name=label,
+                    filterType="filter_select",
+                    type="NATIVE_FILTER",
+                    targets=[dict(datasetId=dataset_id, column=dict(name=col))],
+                    controlValues=dict(multiSelect=True, enableEmptyFilter=False),
+                    defaultDataMask=dict(extraFormData={}, filterState={}),
+                    cascadeParentIds=[],
+                    scope=dict(rootPath=["ROOT_ID"], excluded=[]),
                 )
+            )
         dash.json_metadata = json.dumps(
             dict(refresh_frequency=60, native_filter_configuration=filters)
         )
