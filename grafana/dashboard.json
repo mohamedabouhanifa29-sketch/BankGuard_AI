@@ -10,7 +10,7 @@
   "panels": [
     {
       "id": 1,
-      "type": "timeseries",
+      "type": "stat",
       "datasource": {
         "type": "postgres",
         "uid": "bg"
@@ -33,7 +33,39 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Nombre de messages produits, rejeux inclus. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
     },
     {
       "id": 2,
@@ -60,7 +92,27 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Variation des offsets par seconde. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
       "id": 3,
@@ -87,7 +139,35 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "?v?nements en attente du traitement Spark. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
       "id": 4,
@@ -114,7 +194,35 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Dur?e du dernier micro-lot termin?. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
       "id": 5,
@@ -141,11 +249,39 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "?ge du plus ancien ?v?nement du lot publi?. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 120
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
       "id": 6,
-      "type": "timeseries",
+      "type": "stat",
       "datasource": {
         "type": "postgres",
         "uid": "bg"
@@ -168,11 +304,43 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Nombre de faits scor?s, hors archive. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
     },
     {
       "id": 7,
-      "type": "timeseries",
+      "type": "stat",
       "datasource": {
         "type": "postgres",
         "uid": "bg"
@@ -195,11 +363,43 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Alertes du mod?le, hors archive. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      }
     },
     {
       "id": 8,
-      "type": "timeseries",
+      "type": "stat",
       "datasource": {
         "type": "postgres",
         "uid": "bg"
@@ -215,18 +415,67 @@
         {
           "refId": "A",
           "format": "time_series",
-          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='connect' AND $__timeFilter(ts) ORDER BY ts",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='connect' AND $__timeFilter(ts) AND ts>now()-interval '75 seconds' ORDER BY ts",
           "rawQuery": true,
           "datasource": {
             "type": "postgres",
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Capture des ?critures PostgreSQL. Une absence de valeur indique une mesure indisponible sur la p?riode. Expire apr?s 75 secondes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "? v?rifier"
+                },
+                "1": {
+                  "text": "Disponible"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
       "id": 9,
-      "type": "timeseries",
+      "type": "stat",
       "datasource": {
         "type": "postgres",
         "uid": "bg"
@@ -242,18 +491,67 @@
         {
           "refId": "A",
           "format": "time_series",
-          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='spark' AND $__timeFilter(ts) ORDER BY ts",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='spark' AND $__timeFilter(ts) AND ts>now()-interval '75 seconds' ORDER BY ts",
           "rawQuery": true,
           "datasource": {
             "type": "postgres",
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Pr?sence du signal Spark. Une absence de valeur indique une mesure indisponible sur la p?riode. Expire apr?s 75 secondes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "? v?rifier"
+                },
+                "1": {
+                  "text": "Disponible"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
       "id": 10,
-      "type": "timeseries",
+      "type": "stat",
       "datasource": {
         "type": "postgres",
         "uid": "bg"
@@ -269,18 +567,67 @@
         {
           "refId": "A",
           "format": "time_series",
-          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='mlflow' AND $__timeFilter(ts) ORDER BY ts",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='mlflow' AND $__timeFilter(ts) AND ts>now()-interval '75 seconds' ORDER BY ts",
           "rawQuery": true,
           "datasource": {
             "type": "postgres",
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Acc?s au registre. Une absence de valeur indique une mesure indisponible sur la p?riode. Expire apr?s 75 secondes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "? v?rifier"
+                },
+                "1": {
+                  "text": "Disponible"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
       "id": 11,
-      "type": "timeseries",
+      "type": "stat",
       "datasource": {
         "type": "postgres",
         "uid": "bg"
@@ -296,14 +643,63 @@
         {
           "refId": "A",
           "format": "time_series",
-          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='monitor' AND $__timeFilter(ts) ORDER BY ts",
+          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='monitor' AND $__timeFilter(ts) AND ts>now()-interval '75 seconds' ORDER BY ts",
           "rawQuery": true,
           "datasource": {
             "type": "postgres",
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Collecte des m?triques. Une absence de valeur indique une mesure indisponible sur la p?riode. Expire apr?s 75 secondes.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "? v?rifier"
+                },
+                "1": {
+                  "text": "Disponible"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
       "id": 12,
@@ -330,7 +726,35 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Erreurs rencontr?es par le collecteur. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
       "id": 13,
@@ -357,7 +781,35 @@
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "?cart ? la moyenne du jeu d?entra?nement. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.2
+              },
+              {
+                "color": "red",
+                "value": 0.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
       "id": 14,
@@ -370,21 +822,49 @@
       "gridPos": {
         "x": 8,
         "y": 28,
-        "w": 8,
+        "w": 16,
         "h": 7
       },
       "targets": [
         {
           "refId": "A",
           "format": "time_series",
-          "rawSql": "SELECT ts AS time, value FROM serving.metrics WHERE metric='processing_errors' AND $__timeFilter(ts) ORDER BY ts",
+          "rawSql": "SELECT date_trunc('minute',ts) AS time, count(*) FILTER (WHERE metric='processing_errors') AS value FROM serving.metrics WHERE metric IN ('spark_heartbeat','processing_errors') AND $__timeFilter(ts) GROUP BY 1 ORDER BY 1",
           "rawQuery": true,
           "datasource": {
             "type": "postgres",
             "uid": "bg"
           }
         }
-      ]
+      ],
+      "description": "Erreurs par minute quand Spark est observ?. Une absence de valeur indique une mesure indisponible sur la p?riode.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sans mesure",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     }
   ]
 }

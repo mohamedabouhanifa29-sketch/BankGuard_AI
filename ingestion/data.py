@@ -115,6 +115,13 @@ def prepare(source, manual=None):
             if retry == 5:
                 raise
             time.sleep(2)
+    if manual:
+        original = root / "raw/paysim.csv"
+        if path.resolve() != original.resolve():
+            snapshot = root / "raw" / (digest + ".csv")
+            if not snapshot.exists():
+                shutil.copyfile(path, snapshot.with_suffix(".part"))
+                snapshot.with_suffix(".part").replace(snapshot)
     dest.with_suffix(".json").write_text(json.dumps(result, indent=2))
     print(json.dumps(result))
     return result

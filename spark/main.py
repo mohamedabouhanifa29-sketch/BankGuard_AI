@@ -2,6 +2,8 @@ import json
 import os
 import sys
 import time
+from functools import lru_cache
+
 
 from pyspark import StorageLevel
 from pyspark.sql import SparkSession, Window
@@ -11,6 +13,7 @@ from pyspark.sql.types import StringType, StructType
 from ingestion.cdc import SOURCE, TOPICS, db
 from ingestion.data import FIELDS, TYPES
 
+BOOT = time.monotonic()
 ROOT = "/lake/" + SOURCE + "/"
 META = json.load(open(f"data/ready/{SOURCE}.json"))
 s = (
@@ -23,7 +26,7 @@ s = (
     )
     .config("spark.sql.session.timeZone", "UTC")
     .config("spark.ui.enabled", "false")
-    .config("spark.sql.shuffle.partitions", "48" if SOURCE == "paysim" else "2")
+    .config("spark.sql.shuffle.partitions", "48" if SOURCE == "paysim" else "1")
     .config(
         "spark.databricks.delta.snapshotPartitions", "1" if SOURCE == "test" else "2"
     )
@@ -64,6 +67,25 @@ def merge(df, name, key):
 
 
 def raw():
+    from ingestion.bronze import blocks
+    from pathlib import Path
+
+    digest = META["sha256"]
+    path = Path("data/samples/test.csv" if SOURCE == "test" else "data/raw/paysim.csv")
+    manual = Path("data/raw") / (digest + ".csv")
+    if manual.exists():
+        path = manual
+    # One executor reads the file sequentially. No full CSV collected on driver.
+    filename = str(path.resolve())
+    chunks = s.sparkContext.parallelize([filename], 1).flatMap(
+        lambda file: blocks(file, digest)
+    )
+    original = s.createDataFrame(chunks, "sha256 string, block_index long, payload binary")
+    original = original.withColumn("topic", F.lit(str(path))).withColumn(
+        "received", F.current_timestamp()
+    ).withColumn("block_id", F.concat_ws(":", "sha256", "block_index"))
+    merge(original, "bronze_csv_original", "block_id")
+
     lines = s.read.text(f"data/ready/{SOURCE}.csv").filter(
         "not startswith(value,'transaction_id,')"
     )
@@ -71,13 +93,24 @@ def raw():
         lines.selectExpr(
             "value as raw",
             "current_timestamp() as received",
-            "'csv' as topic",
+            f"'csv:{SOURCE}' as topic",
             "cast(null as bigint) as offset",
             "cast(null as int) as partition",
             "split(value,',')[0] as event_id",
         ),
         "bronze_batch",
     )
+
+
+@lru_cache(maxsize=1)
+def quality_definition():
+    import great_expectations as gx
+
+    ctx = gx.get_context(mode="ephemeral")
+    asset = ctx.data_sources.add_pandas(name="qualite").add_dataframe_asset(
+        name="motifs"
+    )
+    return asset.add_batch_definition_whole_dataframe("controle")
 
 
 def clean(df, layer, incremental=False):
@@ -129,6 +162,15 @@ def clean(df, layer, incremental=False):
             "least(oldbalanceOrg,oldbalanceDest,newbalanceOrig,newbalanceDest)>=0 and oldbalanceOrg is not null and oldbalanceDest is not null and newbalanceOrig is not null and newbalanceDest is not null"
         ),
     }
+    if layer == "stream" and SOURCE == "test":
+        checks["identité"] = checks["identité"] | (
+            (F.col("source") == "live")
+            & F.col("isFraud").isNull()
+            & F.col("isFlaggedFraud").isNull()
+            & F.col("transaction_id").rlike("^live-[0-9a-f]{32}$")
+        )
+    if layer == "stream":
+        checks["origine"] = F.col("source").isin(SOURCE, "live")
     if layer == "batch":
         checks["labels"] = F.col("isFraud").isin(0, 1) & F.col("isFlaggedFraud").isin(
             0, 1
@@ -140,21 +182,81 @@ def clean(df, layer, incremental=False):
             *[F.when(~F.coalesce(v, F.lit(False)), k) for k, v in checks.items()],
         ),
     ).persist(StorageLevel.DISK_ONLY)
-    groups = parsed.groupBy("reason").count().collect()
+    required = [
+        "transaction_id",
+        "step",
+        "amount",
+        "type",
+        "nameOrig",
+        "nameDest",
+        "oldbalanceOrg",
+        "newbalanceOrig",
+        "oldbalanceDest",
+        "newbalanceDest",
+        "ingested",
+    ]
+    missing = sum(F.col(col).isNull().cast("int") for col in required)
+    groups = (
+        parsed.groupBy("reason")
+        .agg(F.count("*").alias("count"), F.sum(missing).alias("missing"),
+             F.min("step").alias("first_step"), F.max("step").alias("last_step"),
+             F.min("amount").cast("double").alias("min_amount"),
+             F.collect_set(F.when(F.col('reason') == '', F.col('type'))).alias('types'))
+        .collect()
+    )
     import great_expectations as gx
     import pandas as pd
 
-    ctx = gx.get_context(mode="ephemeral")
-    asset = ctx.data_sources.add_pandas(name="qualite").add_dataframe_asset(
-        name="motifs"
-    )
-    batch = asset.add_batch_definition_whole_dataframe("controle").get_batch(
-        batch_parameters={"dataframe": pd.DataFrame([x.asDict() for x in groups])}
+    batch = quality_definition().get_batch(
+        batch_parameters={"dataframe": pd.DataFrame({"reason": [x["reason"] for x in groups]})}
     )
     result = batch.validate(
         gx.expectations.ExpectColumnValuesToBeInSet(column="reason", value_set=[""])
     )
-    print("GX", result.success, groups)
+    # Check the full accepted population via per-reason aggregates.
+    # Invalid rows remain available for quarantine and DLQ.
+    clean_groups = [r.asDict() for r in groups if r["reason"] == ""]
+    if not clean_groups and layer == "batch":
+        raise ValueError("Aucune ligne batch admissible. Silver et Gold conservés.")
+    if clean_groups:
+        accepted = quality_definition().get_batch(
+            batch_parameters={"dataframe": pd.DataFrame(clean_groups).drop(columns=['types'])}
+        )
+        types_batch = quality_definition().get_batch(
+            batch_parameters={"dataframe": pd.DataFrame({"type": clean_groups[0]["types"]})}
+        )
+        if not types_batch.validate(
+            gx.expectations.ExpectColumnValuesToBeInSet(column="type", value_set=list(TYPES))
+        ).success:
+            raise ValueError("GX : catégorie non autorisée")
+        for rule in (
+            gx.expectations.ExpectColumnValuesToBeBetween(column="missing", min_value=0, max_value=0),
+            gx.expectations.ExpectColumnValuesToBeBetween(column="count", min_value=1),
+            gx.expectations.ExpectColumnValuesToBeBetween(column="first_step", min_value=1),
+            gx.expectations.ExpectColumnValuesToBeBetween(column="last_step", max_value=743),
+            gx.expectations.ExpectColumnValuesToBeBetween(column="min_amount", min_value=0),
+        ):
+            if not accepted.validate(rule).success:
+                raise ValueError("GX : agrégats Silver invalides")
+    print("GX", result.success, [(r["reason"], r["count"]) for r in groups])
+    if incremental:
+        measures = [
+            ("gx_success", int(result.success)),
+            ("gx_missing", sum(x["missing"] for x in groups)),
+            ("gx_checked", sum(x["count"] for x in groups)),
+            ("gx_rejected", sum(x["count"] for x in groups if x["reason"])),
+        ]
+        measures.extend(
+            (
+                "gx_reason_" + key,
+                sum(x["count"] for x in groups if key in x["reason"].split(",")),
+            )
+            for key in checks
+        )
+        with db() as conn, conn.cursor() as cur:
+            cur.executemany(
+                "insert into serving.metrics(metric,value) values (%s,%s)", measures
+            )
     bad = parsed.filter("reason<>''")
     if incremental:
         if not result.success or not exists("quarantine_stream"):
@@ -185,7 +287,10 @@ def clean(df, layer, incremental=False):
             ),
         )
     ok = ok.withColumn(
-        "business_time", F.expr("timestamp'2000-01-01' + (step-1)*interval 1 hour")
+        "business_time",
+        F.when(F.col("source") == "live", F.date_trunc("hour", "ingested")).otherwise(
+            F.expr("timestamp'2000-01-01' + (step-1)*interval 1 hour")
+        ),
     ).drop("raw", "reason", "rn")
     if incremental:
         out = merge(ok, "silver_stream", "transaction_id")
@@ -245,6 +350,13 @@ def process_batch(events, bid, started):
     end = events.agg(F.max("offset"), F.min("timestamp")).first()
     if end[0] is None:
         return
+    # Separate table keeps existing Bronze/Silver schemas and checkpoints compatible.
+    envelopes = events.selectExpr(
+        "topic", "partition", "offset", "timestamp", "timestampType",
+        "key", "value", "headers", "current_timestamp() as ingested_at",
+        "concat(topic,':',partition,':',offset) event_id",
+    )
+    merge(envelopes, "bronze_kafka_original", "event_id")
     raw_events = events.selectExpr(
         "cast(value as string) raw",
         "timestamp received",
@@ -274,9 +386,13 @@ def process_batch(events, bid, started):
     if ready:
         from incremental import refresh
 
+        stamp = time.monotonic()
         silver = clean(raw_events, "stream", incremental=True)
+        print("phase silver_gx", time.monotonic() - stamp, flush=True)
         refresh(sys.modules[__name__], raw_events, bronze, silver, active)
+        stamp = time.monotonic()
         emit_scores(raw_events, read("gold_fraud_predictions"))
+        print("phase kafka_out", time.monotonic() - stamp, flush=True)
     else:
         clean(bronze, "stream")
         gold()
@@ -295,6 +411,7 @@ def stream(once):
         s.readStream.format("kafka")
         .option("kafka.bootstrap.servers", "kafka:9092")
         .option("subscribe", "transactions.raw")
+        .option("includeHeaders", "true")
         .option("startingOffsets", "earliest")
         .option("maxOffsetsPerTrigger", 50000)
         .load()
@@ -307,6 +424,7 @@ def stream(once):
         if once
         else writer.trigger(processingTime="5 seconds")
     ).start()
+    print("phase startup", time.monotonic() - BOOT, flush=True)
     try:
         while query.isActive:
             with db() as conn, conn.cursor() as cur:
@@ -347,7 +465,8 @@ def run(mode):
                 print(name, read(name).count())
     elif mode == "verify":
         tx = read("gold_transactions")
-        summary = tx.agg(
+        original = tx.filter(F.col("source") == SOURCE)
+        summary = original.agg(
             F.count("*"),
             F.countDistinct("transaction_id"),
             F.sum("amount"),
@@ -362,7 +481,33 @@ def run(mode):
             Decimal(META["amount"]),
             META["frauds"],
         )
-        assert read("gold_ml_features").count() == META["rows"]
+        count = tx.count()
+        assert tx.select("transaction_id").distinct().count() == count
+        assert read("gold_ml_features").count() == count
+        assert tx.filter(F.col("source") == "live").count() + META["rows"] == count
+        expected = read("silver_batch").select("transaction_id", "amount", "source")
+        if exists("silver_stream"):
+            extra = read("silver_stream").select(*expected.columns)
+            expected = expected.unionByName(
+                extra.join(expected.select("transaction_id"), "transaction_id", "left_anti")
+            )
+        actual = tx.select(*expected.columns)
+        if expected.exceptAll(actual).take(1) or actual.exceptAll(expected).take(1):
+            raise ValueError("Réconciliation Silver / Gold incorrecte")
+        if exists("bronze_csv_original"):
+            import hashlib
+            checksum = hashlib.sha256()
+            chunks = read("bronze_csv_original").filter(F.col("sha256") == META["sha256"])
+            for index, row in enumerate(chunks.orderBy("block_index").toLocalIterator()):
+                if row.block_index != index:
+                    raise ValueError("Séquence Bronze incomplète")
+                checksum.update(row.payload)
+            if checksum.hexdigest() != META["sha256"]:
+                raise ValueError("Empreinte Bronze incorrecte")
+        if exists("bronze_kafka_original"):
+            envelopes = read("bronze_kafka_original")
+            if envelopes.join(read("bronze_stream"), "event_id", "left_anti").take(1):
+                raise ValueError("Enveloppe Kafka sans ligne Bronze")
         print("Verified", SOURCE, META["sha256"])
     else:
         dispatch(mode)

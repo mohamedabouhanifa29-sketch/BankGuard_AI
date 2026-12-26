@@ -8,6 +8,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 lock = threading.Lock()
 jobs = {
     "import": ["ingestion/data.py", os.environ["SOURCE"]],
+    "verify": ["spark/main.py", "verify"],
+    "replay": ["scripts/simulation.py", "replay", "8", "4"],
+    "dashboard": ["scripts/decision.py"],
+    "access": ["tests/permissions.py"],
     "check": ["ingestion/cdc.py", "check"],
 }
 jobs.update({m: ["spark/main.py", m] for m in ["batch", "train", "serve", "promote"]})
@@ -19,7 +23,7 @@ class Handler(BaseHTTPRequestHandler):
         if (
             not hmac.compare_digest(
                 self.headers.get("Authorization", ""),
-                os.getenv("WORKER_TOKEN") or os.environ["ADMIN_PASSWORD"],
+                os.environ["WORKER_TOKEN"],
             )
             or name not in jobs
         ):
@@ -34,4 +38,6 @@ class Handler(BaseHTTPRequestHandler):
             lock.release()
 
 
+if len(os.getenv("WORKER_TOKEN", "")) < 24:
+    raise RuntimeError("Configurer un WORKER_TOKEN dédié de 24 caractères minimum")
 ThreadingHTTPServer(("0.0.0.0", 8081), Handler).serve_forever()

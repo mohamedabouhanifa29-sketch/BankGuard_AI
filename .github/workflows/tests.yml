@@ -11,7 +11,7 @@ jobs:
         with: {python-version: '3.11'}
       - run: python -m pip install pytest==8.4.1
       - run: python -m compileall -q airflow ingestion ml monitoring scripts spark superset tests
-      - run: python -m pytest tests/test_contract.py -q
+      - run: python -m pytest tests/test_contract.py tests/test_livraison.py -q
       - shell: pwsh
         run: |
           ./scripts/setup.ps1

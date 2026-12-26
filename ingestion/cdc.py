@@ -96,7 +96,7 @@ def configure():
     raise RuntimeError("CDC indisponible")
 
 
-def replay(rate, limit, offset=0):
+def replay(rate, limit, offset=0, cancelled=None, progress=None):
     assert 0 < rate <= 10000 and limit > 0
     batch = max(1, rate // 10)
     start = time.monotonic()
@@ -105,6 +105,8 @@ def replay(rate, limit, offset=0):
         conn = None
         n = 0
         while chunk := list(islice(rows, batch)):
+            if cancelled and cancelled():
+                raise KeyboardInterrupt
             values = []
             for r in chunk:
                 r.pop("isFraud")
@@ -135,6 +137,8 @@ def replay(rate, limit, offset=0):
                     conn = None
                     time.sleep(2**attempt)
             n += len(chunk)
+            if progress:
+                progress(n)
             time.sleep(max(0, start + n / rate - time.monotonic()))
         print("events", n, "elapsed", time.monotonic() - start)
         if n != limit:

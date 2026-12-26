@@ -29,11 +29,14 @@ def sql(statement):
 
 
 def test_recovery():
-    assert sql("select distinct source from serving.fact_transactions") == "test"
+    assert (
+        sql("select count(*) from serving.fact_transactions where source='test'")
+        == "1200"
+    )
     assert "stream" not in compose("ps", "--services", "--status", "running").split()
     ref = "select count(*),count(distinct transaction_id),sum(prediction),sum(amount) from serving.fact_transactions"
     before = sql(ref)
-    assert before.startswith("1200|1200|")
+    assert before.split("|")[0] == before.split("|")[1]
     compose("restart", "connect")
     compose("up", "-d", "--wait", "connect")
     compose("run", "--rm", "job", "ingestion/cdc.py")

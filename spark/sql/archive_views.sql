@@ -1,3 +1,6 @@
+-- Pagination des alertes Superset sans balayage complet de l'archive.
+CREATE INDEX IF NOT EXISTS paysim_alerts_recent
+ON paysim.fact_transactions (prediction_timestamp DESC, type) WHERE prediction=1;
 CREATE OR REPLACE VIEW paysim.ps_fact_transactions AS SELECT * FROM paysim.fact_transactions;
 GRANT SELECT ON paysim.ps_fact_transactions TO analyst;
 CREATE OR REPLACE VIEW paysim.ps_gold_hourly_statistics AS SELECT * FROM paysim.gold_hourly_statistics;

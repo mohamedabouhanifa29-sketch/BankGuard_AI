@@ -1,6 +1,20 @@
 # Recette BankGuard AI du 14 décembre 2026
 
-[Extraits des journaux et des requêtes SQL](recette-preuves.txt) · [Exigences EMSI](conformite.md) · [Audit de départ](audit.md)
+## Essais du 20 décembre 2026
+
+Départ à 1 268 faits et 105 alertes. Le lot de 12 opérations à 10/s a ajouté 3 358,84 unités et trois alertes. Après le rejeu de 12 clés à 10/s, les totaux restent à 1 280 faits, 560 943,67 unités et 108 alertes. Offsets successifs de 136 101, 136 113 et 136 125. Les six agrégats recalculés par tests/donnees/compare_gold.py ont zéro différence. Les montants du prochain lot seront aléatoires.
+
+Le test Chrome tests/interfaces/dashboard_filters.py a parcouru les six tableaux et sept sélections. Le contrôle de la première heure TRANSFER retrouve 655,00 et celui de l’archive filtrée retrouve 532 909 opérations.
+
+## Mise à jour du 19 décembre 2026
+
+La [maintenance locale](MAINTENANCE_FINALE.md) complète les essais historiques. Sur le poste installé, suivre le [guide Windows](../02_soutenance/GUIDE_UTILISATION.md). Les anciennes assertions de 1 200 faits et 538 903 unités portent sur la seule source test. Les totaux globaux incluent désormais les opérations Live.
+
+Pour reproduire la recette, démarrer les dix services, relever le total de Synthèse, injecter un lot Live et attendre le rattrapage. Le nombre de faits doit augmenter de la taille du lot. Rejouer ensuite 20 lignes et vérifier la stabilité du nombre de faits, des montants et des alertes. Les événements reçus doivent augmenter pour les deux modes. Les vues de l’archive restent séparées.
+
+Le test tests/interfaces/dashboard_filters.py utilise une seule session Chrome, exerce une requête HTTP incomplète, vérifie les six pages et sélectionne les deux filtres de Fraudes. Lancer les tests lourds successivement sur un poste chargé. Les fichiers sous .local restent privés.
+
+[Extraits des journaux et des requêtes SQL](../04_preuves/recette-preuves.txt) · [Exigences EMSI](../03_technique/conformite.md) · [Audit de départ](audit.md)
 
 ## Calcul et cohérence
 
@@ -14,7 +28,7 @@ Les nouvelles clés alimentent les variables, le modèle actif et les prédictio
 | Incrémental sur 383 messages | 42,71 s | 100 clés, 281 répétitions et 2 rejets attendus. Latence Kafka de 48,36 s |
 | Clé absente du batch envoyée deux fois | 77,39 s | 1 201 clés, 539 558 unités, 89 alertes dans bgaudit |
 
-Écart de 44 % sur le rejeu. Un seul passage par configuration, états initiaux des tables de flux différents et cache non contrôlé. Pour la nouvelle clé, les six projections concordent avec la requête complète sur les faits SQL. Les moyennes et ratios sont comparés à quatre décimales dans tests/compare_gold.py. Le test porte sur des insertions immuables avec un seul écrivain. Les mises à jour et suppressions CDC ne sont pas prises en charge. Il n’y a pas de transaction distribuée entre les différentes tables Delta, PostgreSQL et Kafka. Des republications de messages restent possibles. Le registre actif doit être publié dans les faits avant reprise du flux restreint.
+Écart de 44 % sur le rejeu. Un seul passage par configuration, états initiaux des tables de flux différents et cache non contrôlé. Pour la nouvelle clé, les six projections concordent avec la requête complète sur les faits SQL. Les moyennes et ratios sont comparés à quatre décimales dans tests/donnees/compare_gold.py. Le test porte sur des insertions immuables avec un seul écrivain. Les mises à jour et suppressions CDC ne sont pas prises en charge. Il n’y a pas de transaction distribuée entre les différentes tables Delta, PostgreSQL et Kafka. Des republications de messages restent possibles. Le registre actif doit être publié dans les faits avant reprise du flux restreint.
 
 ## Charge mesurée
 
@@ -67,12 +81,12 @@ docker compose run --rm --no-deps -T job ingestion/cdc.py 10 20
 docker compose logs --tail 20 stream
 docker compose exec -T db psql -U postgres -c "select distinct on(metric) metric,value,ts from serving.metrics where metric in ('lag','offset','events') order by metric,ts desc"
 docker compose run --rm --no-deps -T -e INTEGRATION=1 job -m pytest -q -p no:cacheprovider tests/test_live.py
-docker compose run --rm --no-deps -T job tests/compare_gold.py
+docker compose run --rm --no-deps -T job tests/donnees/compare_gold.py
 docker compose run --rm --no-deps -T job tests/permissions.py
-python tests/interfaces.py grafana superset paysim
+python tests/interfaces/interfaces.py grafana superset paysim
 ~~~
 
-Ouvrir [Superset](http://127.0.0.1:18088/superset/dashboard/bankguard-1/), [Grafana](http://127.0.0.1:13000/d/bankguard) et [MLflow](http://127.0.0.1:15000). Pour rejouer les paliers, lancer python scripts/load_run.py 10 50 100. LOAD_SECONDS règle la durée par palier. tests/restart_services.py interrompt les huit services. tests/dashboard_filters.py nécessite Playwright et Chrome. tests/grafana_rules.py nécessite le port local 13001 et une base de test distincte.
+Ouvrir [Superset](http://127.0.0.1:18088/superset/dashboard/bankguard-1/), [Grafana](http://127.0.0.1:13000/d/bankguard) et [MLflow](http://127.0.0.1:15000). Pour rejouer les paliers, lancer python scripts/load_run.py 10 50 100. LOAD_SECONDS règle la durée par palier. tests/charge/restart_services.py interrompt les huit services. tests/interfaces/dashboard_filters.py nécessite Playwright et Chrome. tests/interfaces/grafana_rules.py nécessite le port local 13001 et une base de test distincte.
 
 Sur une installation vierge uniquement, scripts/demo.ps1 entraîne et promeut un modèle. Après initialisation des tables, scripts/secure.ps1 crée les rôles, sépare les secrets et actualise les services. Ne pas relancer la démonstration avec promotion pour une simple inspection du poste existant.
 

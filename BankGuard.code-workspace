@@ -1,0 +1,102 @@
+{
+  "folders": [
+    {
+      "name": "00  Documents et parcours",
+      "path": "docs"
+    },
+    {
+      "name": "01  Données",
+      "path": "data"
+    },
+    {
+      "name": "02  Ingestion et CDC",
+      "path": "ingestion"
+    },
+    {
+      "name": "03  Connecteur Kafka",
+      "path": "debezium"
+    },
+    {
+      "name": "04  Traitements et SQL",
+      "path": "spark"
+    },
+    {
+      "name": "05  Modèles et MLflow",
+      "path": "ml"
+    },
+    {
+      "name": "06  Orchestration",
+      "path": "airflow"
+    },
+    {
+      "name": "07  API et interface",
+      "path": "console"
+    },
+    {
+      "name": "08  Tableaux métier",
+      "path": "superset"
+    },
+    {
+      "name": "09  Collecte",
+      "path": "monitoring"
+    },
+    {
+      "name": "10  Supervision",
+      "path": "grafana"
+    },
+    {
+      "name": "11  Vérifications",
+      "path": "tests"
+    },
+    {
+      "name": "12  Commandes et simulations",
+      "path": "scripts"
+    },
+    {
+      "name": "13  Configuration",
+      "path": "config"
+    },
+    {
+      "name": "14  Projet et Docker",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/.pytest_cache": true,
+      "**/.ruff_cache": true,
+      "**/.venv": true,
+      "**/node_modules": true,
+      "console/dist": true,
+      ".local": true,
+      "artifacts": true,
+      ".env": true,
+      "**/*.log": true,
+      "docs": true,
+      "data": true,
+      "ingestion": true,
+      "debezium": true,
+      "spark": true,
+      "ml": true,
+      "airflow": true,
+      "console": true,
+      "superset": true,
+      "monitoring": true,
+      "grafana": true,
+      "tests": true,
+      "scripts": true,
+      "config": true
+    },
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.expand": false,
+    "explorer.fileNesting.patterns": {
+      "Demarrer_BankGuard.bat": "Arreter_BankGuard.bat, Diagnostic_BankGuard.bat, Replay_Test.bat, Simulation_Live.bat, Verifier_BankGuard.bat",
+      "docker-compose.yml": "Dockerfile, .dockerignore, .env.example, requirements*.txt",
+      "package.json": "package-lock.json, tsconfig.json, vite.config.mjs",
+      "setup.ps1": "common.ps1, start.ps1, stop.ps1, status.ps1, secure.ps1",
+      "paysim.ps1": "download-data.ps1, archive.ps1, replay-paysim.ps1"
+    },
+    "terminal.integrated.cwd": "${workspaceFolder:14  Projet et Docker}"
+  }
+}

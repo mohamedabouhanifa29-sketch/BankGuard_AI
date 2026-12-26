@@ -97,6 +97,12 @@ with app.app_context():
         schema = "paysim" if i == 6 else "serving"
         dash = get(Dashboard, slug="bankguard-" + str(i))
         dash.dashboard_title = f"BankGuard 0{i} · {page}"
+        dash.css = """
+          .dashboard-content { background: #f2f6fc; }
+          .dashboard-component-chart-holder { border: 1px solid #dce5f2; border-radius: 12px; }
+          .chart-header { color: #163965; font-weight: 600; }
+          .big-number { color: #1659bb; }
+        """
         dash.published = True
         layout = {
             "DASHBOARD_VERSION_KEY": "v2",
@@ -107,17 +113,31 @@ with app.app_context():
         }
         charts = []
         for j, (title, name) in enumerate(items):
+            temporal = name in ("gold_hourly_statistics", "gold_daily_statistics")
+            use_facts = i != 6 and (temporal or name == "gold_transaction_types")
             table = get(
                 SqlaTable,
                 database_id=warehouse.id,
                 schema=schema,
-                table_name=("ps_" + name if i == 6 else name),
+                table_name="fact_transactions"
+                if use_facts
+                else ("ps_" + name if i == 6 else name),
             )
             table.database = warehouse
             session.flush()
             table.fetch_metadata()
             session.flush()
+            if (
+                title == "Volume et alertes par jour"
+                and session.query(Slice)
+                .filter_by(slice_name="Alertes par jour")
+                .first()
+            ):
+                title = "Alertes par jour"
             chart = get(Slice, slice_name=title)
+            if title == "Volume et alertes par jour":
+                # Conserver l'identifiant déjà présent dans les tableaux existants.
+                chart.slice_name = "Alertes par jour"
             chart.datasource_id = table.id
             chart.datasource_type = "table"
             chart.viz_type = "table"
@@ -136,7 +156,9 @@ with app.app_context():
                     include_search=True,
                     page_length=10,
                     server_pagination=True,
-                    order_by_cols=[],
+                    order_by_cols=[json.dumps(["prediction_timestamp", False])]
+                    if "prediction_timestamp" in cols
+                    else [],
                     adhoc_filters=[],
                     time_range="No filter",
                 )
@@ -151,18 +173,54 @@ with app.app_context():
                     "gold_daily_statistics": ("business_date", "alerts"),
                     "gold_transaction_types": ("type", "volume"),
                 }[name]
+                # Axe catégoriel triable pour éviter 26 années vides entre test et direct.
+                axis = group
+                if group != "type":
+                    fmt = (
+                        "YYYY-MM-DD HH24:MI"
+                        if group == "business_time"
+                        else "YYYY-MM-DD"
+                    )
+                    field = "business_time" if use_facts else group
+                    prefix = (
+                        "CASE WHEN source='live' THEN 'Direct · ' ELSE 'Démo · ' END || "
+                        if use_facts
+                        else ""
+                    )
+                    axis = dict(
+                        expressionType="SQL",
+                        sqlExpression=f"{prefix}to_char({field}, '{fmt}')",
+                        label="Heure UTC" if group == "business_time" else "Jour",
+                        columnType="BASE_AXIS",
+                        optionName="axis_" + group,
+                    )
                 chart.viz_type = "echarts_timeseries_bar"
                 measure = dict(
                     expressionType="SQL",
-                    sqlExpression=f"SUM({metric})",
-                    label=metric,
+                    sqlExpression={
+                        "transactions": "COUNT(*)",
+                        "alerts": "SUM(prediction)",
+                        "volume": "SUM(amount)",
+                    }[metric]
+                    if use_facts
+                    else f"SUM({metric})",
+                    label={
+                        "transactions": "Opérations",
+                        "alerts": "Alertes",
+                        "volume": "Montant en unités simulées",
+                    }[metric],
                     optionName="metric_" + metric,
                 )
                 chart.params = json.dumps(
                     dict(
                         viz_type=chart.viz_type,
                         datasource=f"{table.id}__table",
-                        x_axis=group,
+                        x_axis=axis,
+                        x_axis_label_rotation=35,
+                        zoomable=group != "type",
+                        x_axis_sort="name",
+                        x_axis_sort_asc=True,
+                        order_desc=False,
                         metrics=[measure],
                         groupby=[],
                         row_limit=1000,
@@ -190,7 +248,12 @@ with app.app_context():
                 type="CHART",
                 children=[],
                 parents=["ROOT_ID", "GRID_ID", row],
-                meta=dict(chartId=chart.id, width=12, height=44, sliceName=title),
+                meta=dict(
+                    chartId=chart.id,
+                    width=12,
+                    height=38 if chart.viz_type == "echarts_timeseries_bar" else 44,
+                    sliceName=chart.slice_name,
+                ),
             )
         if i in (1, 2, 3, 6):
             fact = get(
@@ -226,6 +289,24 @@ with app.app_context():
                     ("Heures actives", "COUNT(DISTINCT business_time)", ",.0f"),
                 ],
             }[1 if i == 6 else i]
+            if i == 6:
+                # Les cinq totaux par type prennent en charge le filtre de cette page.
+                fact = get(
+                    SqlaTable,
+                    database_id=warehouse.id,
+                    schema=schema,
+                    table_name="ps_gold_transaction_types",
+                )
+                measures = [
+                    ("Opérations", "SUM(transactions)", ",.0f"),
+                    ("Volume", "SUM(volume)", ",.2f"),
+                    ("Alertes", "SUM(alerts)", ",.0f"),
+                    (
+                        "Taux suspect",
+                        "SUM(alerts)::float / NULLIF(SUM(transactions),0)",
+                        ".2%",
+                    ),
+                ]
             row = "ROW-KPI"
             layout["GRID_ID"]["children"].insert(0, row)
             layout[row] = dict(
@@ -276,7 +357,10 @@ with app.app_context():
         choices = {4: [("algorithm", "Modèle")], 5: [("layer", "Couche")]}
         if i == 2:
             choices[i] = [("type", "Type"), ("business_time", "Heure métier")]
-        for col, label in choices.get(i, [("type", "Type")]):
+        options = choices.get(i, [("type", "Type")])
+        if i in (1, 2, 3):
+            options.append(("source", "Source · test ou live"))
+        for col, label in options:
             filters.append(
                 dict(
                     id="NATIVE_FILTER-" + col,

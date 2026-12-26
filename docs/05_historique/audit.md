@@ -1,6 +1,6 @@
 ﻿# Audit technique BankGuard AI · 14 décembre 2026
 
-Le flux fonctionne sur le jeu de développement. Sa durée dépasse encore la cadence configurée. Les tests PaySim portent sur les données et modèles déjà traités. Voir [matrice EMSI](conformite.md), [extraits d’exécution](audit-preuves.txt) et [détail ML](paysim-ml.txt).
+Le flux fonctionne sur le jeu de développement. Sa durée dépasse encore la cadence configurée. Les tests PaySim portent sur les données et modèles déjà traités. Voir [matrice EMSI](../03_technique/conformite.md), [extraits d’exécution](../04_preuves/audit-preuves.txt) et [détail ML](../04_preuves/paysim-ml.txt).
 
 ## Mesures
 
@@ -36,11 +36,11 @@ La forêt maximise la PR-AUC de validation puis le F1. Le seuil maximise le F1 s
 
 Recomptage du CSV, contrôle des matrices SQL, des paramètres et métadonnées des quatre étapes de chaque pipeline MLflow. Jusqu’à 323, 3 643 positifs et 4 459 944 négatifs dont 89 166 retenus. De 324 à 378, 980 416 lignes. Après 378, 918 617 lignes dont 4 006 positives. Les effectifs correspondent aux deux périodes entières. Pas de comparaison identifiant par identifiant des jeux internes historiques. Aucun réentraînement ni changement d’alias.
 
-Aucune fuite directe identifiée. Les variables utilisent montant, soldes antérieurs, ratio, heure et type encodé. L’ajustement se fait sur trainset. Les cibles et les soldes postérieurs sont exclus. La disponibilité préalable des soldes en production reste à prouver. La prévalence passe de 0,129 % au global à 0,436 % en test. Le rapport historique [signal](signal.txt) documente la quasi-identité entre montant et solde des fraudes. Une validation externe et une ablation du ratio et des soldes sont nécessaires pour extrapoler.
+Aucune fuite directe identifiée. Les variables utilisent montant, soldes antérieurs, ratio, heure et type encodé. L’ajustement se fait sur trainset. Les cibles et les soldes postérieurs sont exclus. La disponibilité préalable des soldes en production reste à prouver. La prévalence passe de 0,129 % au global à 0,436 % en test. Le rapport historique [signal](../04_preuves/signal.txt) documente la quasi-identité entre montant et solde des fraudes. Une validation externe et une ablation du ratio et des soldes sont nécessaires pour extrapoler.
 
 ## Exploitation et gouvernance
 
-Après redémarrage de stream et connect, commits 0 à 4, offset 383, retard nul, 1 200 clés distinctes, 538 903 unités et 88 alertes. Deux tests live réussis en 2,42 s après reprise. Pas de panne en plein commit SQL. Le test tests/load_kafka.py envoie sur un topic isolé 30 000 copies de 1 008 octets à 100/s en 300 s puis contrôle contenu et ordre. Ce test ne sollicite ni Spark ni la base.
+Après redémarrage de stream et connect, commits 0 à 4, offset 383, retard nul, 1 200 clés distinctes, 538 903 unités et 88 alertes. Deux tests live réussis en 2,42 s après reprise. Pas de panne en plein commit SQL. Le test tests/charge/load_kafka.py envoie sur un topic isolé 30 000 copies de 1 008 octets à 100/s en 300 s puis contrôle contenu et ordre. Ce test ne sollicite ni Spark ni la base.
 
 Contrôle visuel des captures locales sup1.png à sup6.png. Synthèse à 1 200 opérations, fraudes à 71 étiquettes, transactions à 120 heures, tableau des modèles et versions, qualité à 2 rejets, archive à 6 362 620 faits et 8 054 alertes. La sixième vue encore en chargement à 8,5 s a été revue après 60 s. Tables larges avec défilement. Les API retrouvent 35 graphiques et 18 datasets. Les premières lignes des preuves donnent numéro, titre, nombre de points, dernière date Unix en ms et valeur pour les 14 requêtes Grafana sur 24 h. Quatre points d’erreur Spark historiques. La fenêtre par défaut de trois heures peut en masquer.
 
@@ -53,8 +53,8 @@ Depuis la racine, avec la stack existante et les archives accessibles
 ~~~powershell
 python -m pytest tests/test_contract.py -q
 docker exec -e INTEGRATION=1 -e ARCHIVE_TEST=1 bankguard-monitor-1 python -m pytest -p no:cacheprovider tests/test_live.py tests/test_archive.py -q
-python tests/interfaces.py grafana superset paysim
-docker exec bankguard-monitor-1 python -u tests/load_kafka.py
+python tests/interfaces/interfaces.py grafana superset paysim
+docker exec bankguard-monitor-1 python -u tests/charge/load_kafka.py
 ~~~
 
 Sept tests rapides et quatre tests Docker réussis. Le scénario historique test_scenarios.py ajoute des messages et n’a pas été lancé sur les données conservées. Workflow local contrôlé avec actionlint 1.7.7 et Compose. Permissions GitHub réduites à la lecture du contenu. Gitleaks 8.24.2 n’a signalé aucun secret dans le commit historique. Aucun push ni exécution distante. Les sauvegardes, journaux et photos d’écran locaux restent exclus de Git.

@@ -1,0 +1,23 @@
+{
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true,
+    "**/.venv": true,
+    "**/node_modules": true,
+    "console/dist": true,
+    ".local": true,
+    "artifacts": true,
+    ".env": true,
+    "**/*.log": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "Demarrer_BankGuard.bat": "Arreter_BankGuard.bat, Diagnostic_BankGuard.bat, Replay_Test.bat, Simulation_Live.bat, Verifier_BankGuard.bat",
+    "docker-compose.yml": "Dockerfile, .dockerignore, .env.example, requirements*.txt",
+    "package.json": "package-lock.json, tsconfig.json, vite.config.mjs",
+    "setup.ps1": "common.ps1, start.ps1, stop.ps1, status.ps1, secure.ps1",
+    "paysim.ps1": "download-data.ps1, archive.ps1, replay-paysim.ps1"
+  }
+}

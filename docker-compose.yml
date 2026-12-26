@@ -1,5 +1,6 @@
 name: bankguard
 x-job: &job
+  init: true
   image: bankguard:1
   build: .
   healthcheck:
@@ -18,8 +19,42 @@ x-job: &job
   depends_on:
     db: {condition: service_healthy}
 services:
+  console:
+    image: bankguard:1
+    profiles: [full]
+    init: true
+    command: [-m, uvicorn, console.api:app, --host, 0.0.0.0, --port, "8100", --no-access-log]
+    ports: ["127.0.0.1:3001:8100"]
+    environment:
+      POSTGRES_USER: analyst
+      POSTGRES_PASSWORD: ${BI_PASSWORD:?}
+      BG_INGEST_PASSWORD: ${BG_INGEST_PASSWORD:-}
+      BG_GRAFANA_PASSWORD: ${BG_GRAFANA_PASSWORD:-}
+      MEDIUM: ${MEDIUM}
+      HIGH: ${HIGH}
+      CRITICAL: ${CRITICAL}
+    volumes:
+      - ./console/api.py:/app/console/api.py:ro
+      - ./console/dist:/app/console/dist:ro
+      - ./scripts/simulation.py:/app/scripts/simulation.py:ro
+      - ./ingestion:/app/ingestion:ro
+      - ./data/ready/test.csv:/app/data/ready/test.csv:ro
+      - console_state:/state
+    depends_on:
+      db: {condition: service_healthy}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/health',timeout=5)"]
+      interval: 15s
+      timeout: 7s
+      retries: 8
   monitor:
     <<: *job
+    depends_on:
+      db: {condition: service_healthy}
+      connect: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
     profiles: [full,bi]
     env_file: []
     environment:
@@ -36,7 +71,10 @@ services:
     profiles: [full,bi]
     ports: ["127.0.0.1:13000:3000"]
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Initialisation du compte web uniquement. BI_PASSWORD sert à PostgreSQL.
+      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      GF_AUTH_LOGIN_COOKIE_NAME: bankguard_grafana
+      GF_SECURITY_COOKIE_SAMESITE: lax
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       METRICS_ROLE: ${METRICS_ROLE:-analyst}
       BI_PASSWORD: ${BG_GRAFANA_PASSWORD:-${BI_PASSWORD}}
@@ -45,6 +83,14 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboard.json:/etc/bankguard/dashboard.json:ro
   superset:
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, -fsS, --max-time, "4", http://127.0.0.1:8088/health]
+      interval: 15s
+      timeout: 6s
+      start_period: 120s
+      retries: 4
     image: bankguard-superset:1
     build: ./superset
     profiles: [full,bi]
@@ -71,13 +117,27 @@ services:
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__WEBSERVER__WORKERS: 1
+      AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: 180
       AIRFLOW__SCHEDULER__PARSING_PROCESSES: 1
-      WORKER_TOKEN: ${WORKER_TOKEN:-${ADMIN_PASSWORD}}
+      WORKER_TOKEN: ${WORKER_TOKEN:-}
       _AIRFLOW_WWW_USER_CREATE: "true"
       _AIRFLOW_WWW_USER_USERNAME: admin
       _AIRFLOW_WWW_USER_PASSWORD: ${ADMIN_PASSWORD}
       _AIRFLOW_DB_MIGRATE: "true"
-    command: [bash, -c, "airflow scheduler & exec airflow webserver"]
+    command:
+      - bash
+      - -c
+      - |
+        airflow scheduler & scheduler=$$!
+        airflow webserver & web=$$!
+        shutdown() {
+          kill -TERM "$$scheduler" "$$web" 2>/dev/null || true
+          wait || true
+        }
+        trap 'shutdown; exit 0' TERM INT
+        wait -n || true
+        shutdown
+        exit 1
   db:
     image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
     command: [postgres, -c, wal_level=logical, -c, max_slot_wal_keep_size=16384]
@@ -141,6 +201,10 @@ services:
     command: [ingestion/cdc.py]
   stream:
     <<: *job
+    depends_on:
+      db: {condition: service_healthy}
+      connect: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
     profiles: [full,live]
     env_file: []
     environment:
@@ -162,12 +226,19 @@ services:
     command: [spark/main.py, stream]
     restart: on-failure
   mlflow:
+    init: true
     image: ghcr.io/mlflow/mlflow:v3.6.0
     command: mlflow server --host 0.0.0.0 --allowed-hosts "mlflow:5000,localhost:15000,127.0.0.1:15000" --backend-store-uri sqlite:////store/ml.db --artifacts-destination /store/artifacts --workers 1
     ports: ["127.0.0.1:15000:5000"]
     volumes: [registry:/store]
-    profiles: [full,train]
+    profiles: [full,train,live,bi]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://mlflow:5000/health',timeout=4)"]
+      interval: 10s
+      timeout: 6s
+      retries: 18
 volumes:
+  console_state:
   dashboards:
   bi:
   orchestration:

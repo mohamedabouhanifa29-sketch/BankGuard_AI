@@ -5,5 +5,5 @@ Invoke-BankCompose run --rm --no-deps -e SOURCE=paysim -e "PYSPARK_SUBMIT_ARGS=-
 Invoke-BankCompose run --rm --no-deps -e ARCHIVE_TEST=1 job -m pytest -q -p no:cacheprovider tests/test_archive.py
 Invoke-BankCompose up -d --wait --wait-timeout 240 superset
 Invoke-BankCompose exec -T superset python /bank/seed.py
-python tests/interfaces.py paysim
+python tests/interfaces/interfaces.py paysim
 if ($LASTEXITCODE) {throw 'Echec du controle BI'}

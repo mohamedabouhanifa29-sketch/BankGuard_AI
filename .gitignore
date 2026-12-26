@@ -11,6 +11,8 @@ __pycache__/
 *.whl
 *.db
 .local/
+console/node_modules/
+console/dist/
 .env.*
 !.env.example
 *.pem

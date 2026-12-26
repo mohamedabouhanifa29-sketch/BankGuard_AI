@@ -25,6 +25,10 @@ def measure(rate, seconds=60):
         assert c.fetchone()[0] == start
         c.execute("select clock_timestamp()")
         t = c.fetchone()[0]
+        c.execute(
+            "select count(*),sum(amount),sum(prediction) from serving.fact_transactions"
+        )
+        baseline = c.fetchone()
     n = rate * seconds
     for pos in range(0, n, 1200):
         replay(rate, min(1200, n - pos))
@@ -111,8 +115,8 @@ def measure(rate, seconds=60):
         expected == actual
         and len(expected) == n
         and quality[0] == start + n
-        and a == b == 1200
-        and vol == 538903
+        and a == b
+        and (a, vol, alerts) == baseline
     )
 
 

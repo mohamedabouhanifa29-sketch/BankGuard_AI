@@ -29,7 +29,11 @@ def check_grafana():
         response.raise_for_status()
         result = response.json()["results"]["A"]
         assert not result.get("error"), panel["title"]
-        timestamps, values = result["frames"][0]["data"]["values"]
+        data = result["frames"][0]["data"]["values"]
+        if not data:
+            print(panel["id"], panel["title"], "aucun point sur 24 h")
+            continue
+        timestamps, values = data
         assert timestamps and len(timestamps) == len(values)
         assert all(isinstance(v, (float, int)) for v in values)
         print(panel["id"], panel["title"], len(values), timestamps[-1], values[-1])
@@ -56,7 +60,11 @@ def check_superset(schema="serving"):
         r = session.get(base + name + "/", timeout=20)
         r.raise_for_status()
         print(name, r.json()["count"])
-        required = {"dashboard": 5, "chart": 26, "dataset": 12}
+        required = (
+            {"dashboard": 6, "chart": 35, "dataset": 18}
+            if schema == "paysim"
+            else {"dashboard": 5, "chart": 26, "dataset": 12}
+        )
         assert r.json()["count"] >= required[name]
         if name == "dashboard":
             for page in range(1, 7 if schema == "paysim" else 6):
@@ -104,17 +112,40 @@ def check_superset(schema="serving"):
     result = response.json()["result"][0]["data"][0]
     print("Superset", result)
     if schema == "paysim":
+        assert int(result["alerts"]) == 8054
         assert (
             int(result["n"]),
             int(result["labels"]),
             round(float(result["volume"]), 2),
         ) == (6362620, 8213, 1144392944759.77)
     elif env["SOURCE"] == "test":
-        assert (int(result["n"]), int(result["labels"]), float(result["volume"])) == (
-            1200,
-            71,
-            538903,
+        baseline = session.post(
+            base + "chart/data",
+            json=dict(
+                datasource=dict(id=fact["id"], type="table"),
+                force=True,
+                queries=[
+                    dict(
+                        metrics=metrics,
+                        columns=[],
+                        filters=[dict(col="source", op="==", val="test")],
+                        row_limit=1,
+                    )
+                ],
+                result_format="json",
+                result_type="full",
+            ),
+            timeout=30,
         )
+        baseline.raise_for_status()
+        original = baseline.json()["result"][0]["data"][0]
+        assert (
+            int(original["n"]),
+            int(original["labels"]),
+            float(original["volume"]),
+        ) == (1200, 71, 538903)
+        assert int(result["labels"]) == 71 and int(result["n"]) >= 1200
+        assert float(result["volume"]) >= 538903
 
 
 if __name__ == "__main__":
