@@ -1,6 +1,7 @@
 """Insert-only CDC. Recompute absolute values for affected groups on every retry."""
 
 from pathlib import Path
+import time
 from pyspark.sql import functions as F
 from psycopg2.extras import execute_values
 from ingestion.cdc import db
@@ -36,7 +37,7 @@ def write_rows(cur, name, frame, keys):
     execute_values(
         cur,
         f"insert into serving.{name} ({','.join(columns)}) values %s on conflict ({key}) do {conflict}",
-        frame.toLocalIterator(),
+        frame.coalesce(1).toLocalIterator(),
         page_size=500,
     )
 
@@ -73,6 +74,13 @@ def affected(app, fact, delta, name, query):
 def refresh(app, events, bronze, silver, active):
     from ml.model import infer
 
+    stamp = time.monotonic()
+
+    def mark(label):
+        nonlocal stamp
+        print("phase", label, time.monotonic() - stamp, flush=True)
+        stamp = time.monotonic()
+
     # Count committed rows, never add batch counts to mutable counters.
     total = bronze.count()
     valid = silver.count()
@@ -93,9 +101,10 @@ def refresh(app, events, bronze, silver, active):
     app.save(q, "quality_stream")
     quality = app.read("quality_stream")
     replace_groups(app, quality, "gold_data_quality_metrics", ("layer",))
+    mark("quality_delta")
     # The winning event is stable on retry, even after a partially committed MERGE.
     changed = (
-        silver.join(events.select("event_id"), "event_id", "left_semi")
+        silver.join(F.broadcast(events.select("event_id")), "event_id", "left_semi")
         .join(
             app.read("silver_batch").select("transaction_id"),
             "transaction_id",
@@ -107,16 +116,19 @@ def refresh(app, events, bronze, silver, active):
     try:
         changes = {}
         if not changed.isEmpty():
+            mark("joins")
             app.merge(changed, "gold_transactions", "transaction_id")
             changed.createOrReplaceTempView("transactions")
             features = app.s.sql(Path("spark/sql/features.sql").read_text())
             app.merge(features, "gold_ml_features", "transaction_id")
+            mark("features_delta")
             pred = app.merge(
                 infer(features, app.META, active),
                 "gold_fraud_predictions",
                 "transaction_id",
             )
             ids = changed.select("transaction_id")
+            mark("inference_delta")
             app.merge(
                 pred.join(ids, "transaction_id", "left_semi").filter("prediction=1"),
                 "gold_fraud_alerts",
@@ -127,7 +139,8 @@ def refresh(app, events, bronze, silver, active):
                 .withColumn("business_date", F.to_date("business_time"))
                 .cache()
             )
-            delta = base.join(ids, "transaction_id", "left_semi").cache()
+            delta = base.join(F.broadcast(ids), "transaction_id", "left_semi").cache()
+            mark("alerts_delta")
             cached.extend([base, delta])
             changes.update(
                 {
@@ -168,6 +181,7 @@ def refresh(app, events, bronze, silver, active):
                 cached.append(frame)
                 replace_groups(app, frame, "gold_" + name, GROUPS[name])
                 changes["gold_" + name] = (frame, GROUPS[name])
+                mark(name)
         with db() as conn, conn.cursor() as c:
             c.execute("select pg_advisory_xact_lock(42011)")
             for name, (frame, keys) in changes.items():
@@ -180,6 +194,7 @@ def refresh(app, events, bronze, silver, active):
                 "insert into serving.metrics(metric,value) select 'predictions',count(*) from serving.fact_transactions union all select 'alerts',count(*) from serving.alerts"
             )
         print("incremental", total, valid, rejected, len(changes), flush=True)
+        mark("sql_publish")
     finally:
         for frame in cached:
             frame.unpersist()

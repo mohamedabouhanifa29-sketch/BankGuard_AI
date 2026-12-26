@@ -83,7 +83,7 @@ wait(
     lambda: docker("inspect", "-f", "{{.State.Health.Status}}", "bankguard-superset-1")
     == "healthy"
 )
-sp.run([sys.executable, "tests/interfaces.py", "superset", "grafana"], check=True)
+sp.run([sys.executable, "tests/interfaces/interfaces.py", "superset", "grafana"], check=True)
 print("bi", time.monotonic() - start)
 check()
 print(sql("select * from serving.gold_data_quality_metrics where layer='stream'"))

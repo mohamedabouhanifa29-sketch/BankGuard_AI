@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_repeatable(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     info = prepare("test")
-    assert info == prepare("test") == json.loads((ROOT / "docs/test.json").read_text())
+    assert info == prepare("test") == json.loads((ROOT / "docs/04_preuves/test.json").read_text())
     rows = list(csv.DictReader(open("data/ready/test.csv")))
     assert len({r["transaction_id"] for r in rows}) == 1200
     assert list(rows[0]) == ["transaction_id"] + FIELDS

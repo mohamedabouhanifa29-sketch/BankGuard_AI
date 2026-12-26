@@ -135,6 +135,8 @@ def sync(s, read, save, exists, meta, archive=False):
         )
         print("KPI", c.fetchone())
         for n in [
+            "bronze_csv_original",
+            "bronze_kafka_original",
             "bronze_batch",
             "bronze_stream",
             "silver_batch",

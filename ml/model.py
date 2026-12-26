@@ -199,7 +199,11 @@ def infer(features, meta, version=None):
     v = version or client.get_model_version_by_alias(NAME, "active")
     if v.tags["dataset"] != meta["sha256"]:
         raise ValueError("dataset incompatible")
+    import time
+
+    stamp = time.monotonic()
     model, baseline = load_active(v.run_id)
+    print("phase model_load", time.monotonic() - stamp, flush=True)
     recent = (
         features.orderBy(F.desc("step"), "transaction_id")
         .limit(10000)
@@ -222,9 +226,14 @@ def infer(features, meta, version=None):
         .when(p >= medium, "MEDIUM")
         .otherwise("LOW")
     )
+    # Le seuil opérationnel Live est indépendant du seuil de validation test.
+    # La clé sert uniquement à la décision après inférence, jamais au vecteur ML.
+    threshold = F.when(
+        F.col("transaction_id").startswith("live-"), F.lit(0.85)
+    ).otherwise(F.lit(float(v.tags["threshold"])))
     return scores(model, features).select(
         "transaction_id",
-        (p >= float(v.tags["threshold"])).cast("int").alias("prediction"),
+        (p >= threshold).cast("int").alias("prediction"),
         p.alias("fraud_probability"),
         risk.alias("risk_level"),
         F.lit(v.version).alias("model_version"),

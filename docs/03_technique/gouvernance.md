@@ -1,3 +1,13 @@
+# Contrôles de la livraison du 26 décembre 2026
+
+Le démonstrateur traite uniquement les comptes fictifs PaySim et les paiements générés localement. Interdire tout import de coordonnées bancaires réelles. Les écrans de revue servent à prioriser une vérification humaine. Aucun ordre bancaire n’est exécuté.
+
+Les fichiers CSV binaires et les enveloppes Kafka conservent les valeurs originales dans le volume Delta. L’accès au moteur Docker donne accès à ces données. Limiter ce droit aux exploitants, exclure les volumes, exports, journaux, fichiers .env et sauvegardes de la remise. Les comptes de Silver sont pseudonymisés, sans garantie d’anonymat. Les noms des auteurs servent à l’évaluation pédagogique et restent dans les supports remis au professeur.
+
+Le provisionnement retire les droits publics sur les tables de service et la table événementielle. Le test de permissions vérifie une opération permise et une opération interdite pour chacun des six comptes. L’administration, le worker et les publications historiques restent privilégiés. Le jeton du worker est indépendant du mot de passe de connexion. Après toute exposition, remplacer le secret concerné puis contrôler les accès.
+
+À la fin de l’évaluation, le trinôme revoit les sauvegardes et exports, documente la durée de conservation retenue et fait valider toute purge. En cas de demande de correction des noms, mettre à jour les documents sources et les copies remises. Toute extension à des clients réels exige une analyse distincte des risques et des obligations applicables.
+
 # Contrat de données et responsabilités
 
 | Champ | Sens | Usage |

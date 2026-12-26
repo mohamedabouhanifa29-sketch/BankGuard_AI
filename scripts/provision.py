@@ -38,6 +38,10 @@ def apply():
                 (password,),
             )
         cur.execute("alter role analyst password %s", (os.environ["BI_PASSWORD"],))
+        cur.execute("revoke create on schema public from public")
+        cur.execute("revoke all on public.events from public")
+        cur.execute("revoke all on schema serving from public")
+        cur.execute("revoke all on all tables in schema serving from public")
         cur.execute("grant usage on schema serving to bg_monitor,bg_stream,bg_grafana")
         cur.execute("grant select on serving.metrics to bg_grafana,bg_monitor")
         cur.execute("grant insert on serving.metrics to bg_monitor,bg_stream")
@@ -66,6 +70,8 @@ def lineage(name):
     table = name.removeprefix(prefix)
     upstream = {
         "bronze_batch": "prepared CSV + reception timestamp",
+        "bronze_csv_original": "CSV -> blocs binaires ordonnés par SHA256 et index",
+        "bronze_kafka_original": "Kafka -> clé, valeur, en-têtes, partition, offset, horodatages",
         "bronze_stream": "public.events -> Debezium bankguard -> transactions.raw",
         "silver_batch": "bronze_batch -> clean/GX -> transaction_id",
         "silver_stream": "bronze_stream -> clean/GX -> transaction_id",

@@ -21,7 +21,11 @@ def test_serving():
             "select count(*),count(distinct transaction_id),sum(amount),sum(confirmed),sum(prediction),count(fraud_probability) from serving.fact_transactions"
         )
         n, u, volume, labels, alerts, p = c.fetchone()
-        assert n == u == p == 1200 and volume == 538903 and labels == 71 and alerts > 0
+        assert n == u == p and labels == 71 and alerts > 0
+        c.execute(
+            "select count(*),sum(amount) from serving.fact_transactions where source='test'"
+        )
+        assert c.fetchone() == (1200, 538903)
         c.execute(
             "select sum(alerts),sum(transactions),sum(volume) from serving.gold_hourly_statistics"
         )
@@ -79,3 +83,62 @@ def test_scores_match_serving():
             assert scores[key]["fraud_probability"] == pytest.approx(probability)
             assert str(scores[key]["model_version"]) == str(version)
         print("scores verified", len(scores))
+
+
+def test_live_threshold():
+    from ingestion.cdc import db
+
+    with db() as conn, conn.cursor() as c:
+        c.execute("""
+            select count(*) from serving.fact_transactions
+            where source='live' and (confirmed is not null or model_version is distinct from '1'
+                or fraud_probability is null or fraud_probability not between 0 and 1
+                or prediction is distinct from (fraud_probability >= 0.85)::int)
+        """)
+        assert c.fetchone() == (0,)
+
+
+def test_generator():
+    import json
+    from datetime import datetime
+    from scripts.simulation import sample
+
+    rows = [json.loads(sample(i)[2]) for i in range(100)]
+    assert len({r["transaction_id"] for r in rows}) == len(rows)
+    for r in rows:
+        assert (
+            not {"prediction", "fraud_probability", "isFraud", "isFlaggedFraud"}
+            & r.keys()
+        )
+        assert datetime.fromisoformat(r["ingested"]).tzinfo
+        assert r["oldbalanceOrg"] + r["oldbalanceDest"] == pytest.approx(
+            r["newbalanceOrig"] + r["newbalanceDest"]
+        )
+        assert r["amount"] > 0
+
+
+@pytest.mark.parametrize("scenario", ["normale", "mixte", "suspecte"])
+def test_console_scenarios(scenario):
+    import json
+    from scripts.simulation import sample
+
+    for kind in ("TRANSFER", "CASH_OUT", "DEBIT", "PAYMENT", "CASH_IN"):
+        _, key, raw = sample(0, kind, scenario)
+        row = json.loads(raw)
+        assert row["type"] == kind and key == row["transaction_id"]
+        assert not {"prediction", "isFraud", "isFlaggedFraud"} & row.keys()
+        assert min(row["newbalanceOrig"], row["newbalanceDest"]) >= 0
+        if scenario == "normale":
+            assert row["amount"] < row["oldbalanceOrg"]
+        else:
+            assert row["amount"] == row["oldbalanceOrg"]
+
+
+def test_small_batch_alignment(monkeypatch):
+    from scripts import simulation
+
+    monkeypatch.setattr(simulation.time, "time", lambda: 103.5)
+    assert simulation.emission_delay(20, 10) == pytest.approx(1.7)
+    assert simulation.emission_delay(200, 10) == 0
+    monkeypatch.setattr(simulation.time, "time", lambda: 100.3)
+    assert simulation.emission_delay(20, 10) == 0

@@ -48,7 +48,7 @@ for rate in map(int, sys.argv[1:]):
             "--no-deps",
             "-T",
             "job",
-            "tests/load_e2e.py",
+            "tests/charge/load_e2e.py",
             str(rate),
             os.getenv("LOAD_SECONDS", "60"),
         ]
@@ -60,4 +60,4 @@ for rate in map(int, sys.argv[1:]):
     print("RESOURCES", rate, len(stats), [max(v) for v in zip(*stats)], flush=True)
     if p.returncode:
         sys.exit(p.returncode)
-    sp.run([sys.executable, "tests/interfaces.py", "superset", "grafana"], check=True)
+    sp.run([sys.executable, "tests/interfaces/interfaces.py", "superset", "grafana"], check=True)

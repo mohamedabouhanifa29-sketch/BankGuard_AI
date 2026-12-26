@@ -4,3 +4,5 @@ mlflow-skinny==3.6.0
 great-expectations==1.11.1
 pandas==2.2.3
 pytest==8.4.1
+fastapi==0.168.0
+uvicorn==0.56.0

@@ -33,6 +33,7 @@ def make(name, schedule, jobs):
         previous = None
         for job, title in jobs.items():
             task = PythonOperator(
+                retries=0 if job in {"train", "promote", "replay"} else 2,
                 task_id=title, python_callable=execute_job, op_kwargs={"job": job}
             )
             if previous:
@@ -41,15 +42,32 @@ def make(name, schedule, jobs):
     return dag
 
 
+# Parcours manuel sur le profil test déjà initialisé. Le service stream
+# reste propriétaire du checkpoint. Aucun second consommateur Spark.
+qualification = make(
+    "bankguard_qualification",
+    None,
+    {
+        "check": "controle_cdc",
+        "access": "controle_des_six_roles",
+        "replay": "rejeu_cdc_spark_huit_cles",
+        "verify": "reconciliation_silver_gold",
+        "dashboard": "rapprochement_sql_superset_grafana",
+    },
+)
+
 main = make(
     "bankguard",
-    "0 2 * * *",
+    None,
     {
         "import": "import_integrity",
         "batch": "bronze_gx_silver_gold_features",
         "train": "fit_evaluate_register_candidate",
         "serve": "refresh_active_model",
         "check": "check_cdc",
+        "replay": "replay_existing_keys_with_stream",
+        "verify": "reconcile_silver_gold",
+        "dashboard": "validate_serving_and_dashboards",
     },
 )
 maintenance = make("bankguard_health", "*/15 * * * *", {"check": "check_connector"})
